@@ -1,4 +1,5 @@
 import {render, screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
 import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
 import {MOCK_REVIEWS} from '../../mocks/reviews';
@@ -10,11 +11,13 @@ describe('Page: OfferPage', () => {
     const offer = MOCK_OFFERS[0];
 
     render(
-      <OfferPage
-        offer={offer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
-      />,
+      <MemoryRouter>
+        <OfferPage
+          offer={offer}
+          reviews={MOCK_REVIEWS}
+          nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
+        />
+      </MemoryRouter>,
     );
 
     expect(document.title).toBe(`Six Cities - ${offer.title}`);
@@ -24,12 +27,14 @@ describe('Page: OfferPage', () => {
     const offer = MOCK_OFFERS[0];
 
     const {container} = render(
-      <OfferPage
-        offer={offer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
-        user={MOCK_USER}
-      />,
+      <MemoryRouter>
+        <OfferPage
+          offer={offer}
+          reviews={MOCK_REVIEWS}
+          nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
+          user={MOCK_USER}
+        />
+      </MemoryRouter>,
     );
 
     expect(container.querySelectorAll('.gallery__item')).toHaveLength(6);
@@ -43,11 +48,13 @@ describe('Page: OfferPage', () => {
     const singularOffer = MOCK_OFFERS[1];
 
     render(
-      <OfferPage
-        offer={singularOffer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(0, 3)}
-      />,
+      <MemoryRouter>
+        <OfferPage
+          offer={singularOffer}
+          reviews={MOCK_REVIEWS}
+          nearbyOffers={MOCK_OFFER_PREVIEWS.slice(0, 3)}
+        />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('1 Bedroom')).toBeInTheDocument();

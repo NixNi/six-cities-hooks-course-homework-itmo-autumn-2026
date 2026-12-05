@@ -1,7 +1,8 @@
+import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferCard from '../../components/offer-card/offer-card';
-import {PAGE_TITLE_PREFIX} from '../../const';
+import {AppRoute, PAGE_TITLE_PREFIX} from '../../const';
 import '../../styles/pages/favorites.css';
 import type {AuthInfo, OfferPreview} from '../../types';
 
@@ -55,9 +56,9 @@ function FavoritesPage({favorites, user = null}: FavoritesPageProps) {
               <p className="empty__text">
                 Save properties to narrow down search or plan your future trips
               </p>
-              <a className="button favorites__find" href="/">
+              <Link className="button favorites__find" to={AppRoute.Main}>
                 Find a place
-              </a>
+              </Link>
             </section>
           </div>
         ) : (
@@ -71,12 +72,12 @@ function FavoritesPage({favorites, user = null}: FavoritesPageProps) {
                   <li className="favorites__group" key={cityName}>
                     <section className="favorites__city" aria-labelledby={headingId}>
                       <h2 className="favorites__city-title" id={headingId}>
-                        <a className="favorites__city-link" href="/">
+                        <Link className="favorites__city-link" to={AppRoute.Main}>
                           <svg className="favorites__city-icon" aria-hidden="true">
                             <use href="#icon-pin" />
                           </svg>
                           {cityName}
-                        </a>
+                        </Link>
                       </h2>
                       <div className="favorites__places">
                         {cityOffers.map((offer) => (

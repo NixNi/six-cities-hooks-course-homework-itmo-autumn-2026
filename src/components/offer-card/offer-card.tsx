@@ -1,3 +1,4 @@
+import {Link} from 'react-router';
 import type {OfferPreview} from '../../types';
 import {formatOfferType} from '../../utils/format';
 import Rating from '../rating/rating';
@@ -47,7 +48,7 @@ function OfferCard({offer, variant = 'default'}: OfferCardProps) {
         </p>
         <Rating rating={offer.rating} />
         <h3 className="place-card__title">
-          <a href={`/offer/${offer.id}`}>{offer.title}</a>
+          <Link to={`/offer/${offer.id}`}>{offer.title}</Link>
         </h3>
         <p className="place-card__type">{offer.type}</p>
       </div>

@@ -1,3 +1,5 @@
+import {Link} from 'react-router';
+import {AppRoute} from '../../const';
 import type {AuthInfo} from '../../types';
 
 interface HeaderProps {
@@ -10,16 +12,16 @@ function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderPr
   return (
     <header className="header">
       <div className="container header__inner">
-        <a className="logo" href="/" aria-label="Six Cities - go to main page">
+        <Link className="logo" to={AppRoute.Main} aria-label="Six Cities - go to main page">
           <img className="logo__mark" src="/img/logo.svg" width="32" height="32" alt="" />
           <span className="logo__text">
             six<span>cities</span>
           </span>
-        </a>
+        </Link>
         <nav className="user-nav" aria-label="User">
           {user ? (
             <>
-              <a className="user-nav__link" href="/favorites">
+              <Link className="user-nav__link" to={AppRoute.Favorites}>
                 <img
                   className="user-nav__avatar"
                   src={user.avatarUrl}
@@ -36,8 +38,8 @@ function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderPr
                     {favoritesCount}
                   </span>
                 )}
-              </a>
-              <a className="user-nav__link user-nav__link--signout" href="/">
+              </Link>
+              <Link className="user-nav__link user-nav__link--signout" to={AppRoute.Main}>
                 <span className="user-nav__label">Sign out</span>
                 <svg
                   width="20"
@@ -54,12 +56,12 @@ function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderPr
                     strokeLinejoin="round"
                   />
                 </svg>
-              </a>
+              </Link>
             </>
           ) : (
-            <a
+            <Link
               className="user-nav__link"
-              href="/login"
+              to={AppRoute.Login}
               aria-current={isLoginPage ? 'page' : undefined}
             >
               <svg
@@ -78,7 +80,7 @@ function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderPr
                 />
               </svg>
               Sign in
-            </a>
+            </Link>
           )}
         </nav>
       </div>

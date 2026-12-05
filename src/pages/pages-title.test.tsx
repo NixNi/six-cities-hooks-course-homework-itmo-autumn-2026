@@ -1,4 +1,5 @@
 import {render} from '@testing-library/react';
+import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
 import {MOCK_OFFER_PREVIEWS} from '../mocks/offers';
 import FavoritesPage from './favorites-page/favorites-page';
@@ -8,26 +9,42 @@ import NotFoundPage from './not-found-page/not-found-page';
 
 describe('M4: Page <title> hoisting', () => {
   it('sets city title on MainPage', () => {
-    render(<MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Amsterdam" />);
+    render(
+      <MemoryRouter>
+        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Amsterdam" />
+      </MemoryRouter>,
+    );
 
     expect(document.title).toBe('Six Cities - Amsterdam');
   });
 
   it('sets favorites count title on FavoritesPage', () => {
     const favorites = MOCK_OFFER_PREVIEWS.filter((offer) => offer.isFavorite);
-    render(<FavoritesPage favorites={favorites} />);
+    render(
+      <MemoryRouter>
+        <FavoritesPage favorites={favorites} />
+      </MemoryRouter>,
+    );
 
     expect(document.title).toBe(`Six Cities - Favorites (${String(favorites.length)})`);
   });
 
   it('sets login title on LoginPage', () => {
-    render(<LoginPage />);
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
 
     expect(document.title).toBe('Six Cities - Login');
   });
 
   it('sets 404 title on NotFoundPage', () => {
-    render(<NotFoundPage />);
+    render(
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>,
+    );
 
     expect(document.title).toBe('Six Cities - 404');
   });

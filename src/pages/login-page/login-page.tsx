@@ -1,6 +1,7 @@
+import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
-import {DEFAULT_CITY, PAGE_TITLE_PREFIX} from '../../const';
+import {AppRoute, DEFAULT_CITY, PAGE_TITLE_PREFIX} from '../../const';
 import '../../styles/pages/login.css';
 
 interface LoginPageProps {
@@ -63,7 +64,7 @@ function LoginPage({city = DEFAULT_CITY}: LoginPageProps) {
             </form>
           </section>
 
-          <a className="login__city" href="/">
+          <Link className="login__city" to={AppRoute.Main}>
             <img
               className="login__city-image"
               src="/img/offers/15.jpg"
@@ -75,7 +76,7 @@ function LoginPage({city = DEFAULT_CITY}: LoginPageProps) {
               <span className="login__city-caption">Explore</span>
               <span className="login__city-name">{city}</span>
             </span>
-          </a>
+          </Link>
         </div>
       </main>
 

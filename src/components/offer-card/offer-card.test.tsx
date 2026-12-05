@@ -1,4 +1,5 @@
 import {render, screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
 import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
 import type {OfferPreview} from '../../types';
@@ -8,7 +9,11 @@ const baseOffer: OfferPreview = MOCK_OFFER_PREVIEWS[0];
 
 describe('Component: OfferCard', () => {
   it('renders offer title, price, type, and Premium badge when isPremium is true', () => {
-    render(<OfferCard offer={{...baseOffer, isPremium: true}} />);
+    render(
+      <MemoryRouter>
+        <OfferCard offer={{...baseOffer, isPremium: true}} />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByText(baseOffer.title)).toBeInTheDocument();
     expect(screen.getByText(`€${String(baseOffer.price)}`)).toBeInTheDocument();
@@ -17,19 +22,31 @@ describe('Component: OfferCard', () => {
   });
 
   it('hides Premium badge when isPremium is false', () => {
-    render(<OfferCard offer={{...baseOffer, isPremium: false}} />);
+    render(
+      <MemoryRouter>
+        <OfferCard offer={{...baseOffer, isPremium: false}} />
+      </MemoryRouter>,
+    );
 
     expect(screen.queryByText('Premium')).not.toBeInTheDocument();
   });
 
   it('reflects favorite state on the bookmark button', () => {
-    const {rerender} = render(<OfferCard offer={{...baseOffer, isFavorite: false}} />);
+    const {rerender} = render(
+      <MemoryRouter>
+        <OfferCard offer={{...baseOffer, isFavorite: false}} />
+      </MemoryRouter>,
+    );
 
     const button = screen.getByRole('button', {name: 'Add to favorites'});
     expect(button).toHaveAttribute('aria-pressed', 'false');
     expect(button).not.toHaveClass('bookmark--active');
 
-    rerender(<OfferCard offer={{...baseOffer, isFavorite: true}} />);
+    rerender(
+      <MemoryRouter>
+        <OfferCard offer={{...baseOffer, isFavorite: true}} />
+      </MemoryRouter>,
+    );
 
     const activeButton = screen.getByRole('button', {name: 'Remove from favorites'});
     expect(activeButton).toHaveAttribute('aria-pressed', 'true');
@@ -42,7 +59,11 @@ describe('Component: OfferCard', () => {
     {rating: 4.4, expectedWidth: '80%'},
     {rating: 4.5, expectedWidth: '100%'},
   ])('sets rating fill width to $expectedWidth for rating $rating', ({rating, expectedWidth}) => {
-    const {container} = render(<OfferCard offer={{...baseOffer, rating}} />);
+    const {container} = render(
+      <MemoryRouter>
+        <OfferCard offer={{...baseOffer, rating}} />
+      </MemoryRouter>,
+    );
 
     const ratingFill = container.querySelector('.rating__fill');
     expect(ratingFill).toBeInstanceOf(HTMLElement);

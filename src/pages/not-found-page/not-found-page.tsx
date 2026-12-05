@@ -1,6 +1,7 @@
+import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
-import {PAGE_TITLE_PREFIX} from '../../const';
+import {AppRoute, PAGE_TITLE_PREFIX} from '../../const';
 import '../../styles/pages/not-found.css';
 import type {AuthInfo} from '../../types';
 
@@ -45,9 +46,9 @@ function NotFoundPage({user = null, favoritesCount = 0}: NotFoundPageProps) {
             We could not find this page. It may have been moved, or the address has a typo.
           </p>
           <p className="not-found__text">Let&rsquo;s get you back to the places to stay.</p>
-          <a className="button not-found__button" href="/">
+          <Link className="button not-found__button" to={AppRoute.Main}>
             Back to main page
-          </a>
+          </Link>
         </section>
       </main>
 
