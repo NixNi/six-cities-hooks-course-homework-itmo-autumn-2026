@@ -1,0 +1,57 @@
+import {render, screen} from '@testing-library/react';
+import {describe, expect, it} from 'vitest';
+import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
+import {MOCK_REVIEWS} from '../../mocks/reviews';
+import {MOCK_USER} from '../../mocks/user';
+import OfferPage from './offer-page';
+
+describe('Page: OfferPage', () => {
+  it('sets document title containing the offer title (M4)', () => {
+    const offer = MOCK_OFFERS[0];
+
+    render(
+      <OfferPage
+        offer={offer}
+        reviews={MOCK_REVIEWS}
+        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
+      />,
+    );
+
+    expect(document.title).toBe(`Six Cities - ${offer.title}`);
+  });
+
+  it('limits gallery to 6 photos and renders exact unrounded rating and pluralized features', () => {
+    const offer = MOCK_OFFERS[0];
+
+    const {container} = render(
+      <OfferPage
+        offer={offer}
+        reviews={MOCK_REVIEWS}
+        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
+        user={MOCK_USER}
+      />,
+    );
+
+    expect(container.querySelectorAll('.gallery__item')).toHaveLength(6);
+    expect(screen.getByText('4.8')).toBeInTheDocument();
+    expect(screen.getByText('3 Bedrooms')).toBeInTheDocument();
+    expect(screen.getByText('Max 4 adults')).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Submit'})).toBeDisabled();
+  });
+
+  it('uses singular Bedroom and adult labels when counts equal 1', () => {
+    const singularOffer = MOCK_OFFERS[1];
+
+    render(
+      <OfferPage
+        offer={singularOffer}
+        reviews={MOCK_REVIEWS}
+        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(0, 3)}
+      />,
+    );
+
+    expect(screen.getByText('1 Bedroom')).toBeInTheDocument();
+    expect(screen.getByText('Max 1 adult')).toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Submit'})).not.toBeInTheDocument();
+  });
+});
