@@ -1,7 +1,16 @@
+import {useState} from 'react';
+import type {ChangeEvent, KeyboardEvent} from 'react';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferList from '../../components/offer-list/offer-list';
-import {CITIES, DEFAULT_CITY, PAGE_TITLE_PREFIX, SORT_OPTIONS} from '../../const';
+import {
+  CITIES,
+  DEFAULT_CITY,
+  PAGE_TITLE_PREFIX,
+  SORT_OPTIONS,
+  VARIANT_CONFIG,
+} from '../../const';
+import {useDebouncedCallback} from '../../hooks/use-debounced-callback/use-debounced-callback';
 import '../../styles/pages/main-empty.css';
 import '../../styles/pages/main.css';
 import type {AuthInfo, OfferPreview} from '../../types';
@@ -20,7 +29,38 @@ function MainPage({
   user = null,
   favoritesCount = 0,
 }: MainPageProps) {
+  const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
+
+  const debouncedApplySearch = useDebouncedCallback((query: string) => {
+    setAppliedQuery(query);
+  }, VARIANT_CONFIG.searchDelayMs);
+
+  const normalizedQuery = appliedQuery.trim().toLowerCase();
+  const filteredOffers = normalizedQuery
+    ? offers.filter((offer) => offer.title.toLowerCase().includes(normalizedQuery))
+    : offers;
   const isEmpty = offers.length === 0;
+
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value;
+    setSearchQuery(nextValue);
+    debouncedApplySearch(nextValue);
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      debouncedApplySearch.flush();
+    }
+  };
+
+  const handleSearchClear = () => {
+    debouncedApplySearch.cancel();
+    setSearchQuery('');
+    setAppliedQuery('');
+  };
 
   return (
     <div className="page">
@@ -95,19 +135,39 @@ function MainPage({
 
             <section className="places places-layout__list">
               <div className="places__head">
-                <h2 className="places__title">{formatPlacesCount(offers.length, activeCity)}</h2>
+                <h2 className="places__title">
+                  {formatPlacesCount(filteredOffers.length, activeCity)}
+                </h2>
                 <div className="places__tools">
-                  <label className="search">
-                    <span className="visually-hidden">Search by title</span>
+                  <div className="search">
+                    <label className="visually-hidden" htmlFor="places-search">
+                      Search by title
+                    </label>
                     <svg className="search__icon" aria-hidden="true">
                       <use href="#icon-search" />
                     </svg>
                     <input
                       className="field search__input"
+                      id="places-search"
                       type="search"
                       placeholder="Search by title"
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      onKeyDown={handleSearchKeyDown}
                     />
-                  </label>
+                    {searchQuery.length > 0 && (
+                      <button
+                        className="search__clear"
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={handleSearchClear}
+                      >
+                        <svg aria-hidden="true">
+                          <use href="#icon-close" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
                   <div className="sort">
                     <span className="sort__caption" id="sort-caption">
                       Sort by
@@ -146,7 +206,27 @@ function MainPage({
                 </div>
               </div>
 
-              <OfferList offers={offers} />
+              {filteredOffers.length > 0 ? (
+                <OfferList
+                  offers={filteredOffers}
+                  activeOfferId={activeOfferId}
+                  onCardHover={setActiveOfferId}
+                />
+              ) : (
+                <div className="empty places__empty">
+                  <img
+                    className="empty__image"
+                    src="/img/no-places.svg"
+                    width="160"
+                    height="160"
+                    alt=""
+                  />
+                  <h3 className="empty__title">No matching places found</h3>
+                  <p className="empty__text">
+                    Nothing matched &ldquo;{appliedQuery.trim()}&rdquo; in {activeCity}.
+                  </p>
+                </div>
+              )}
             </section>
           </div>
         )}
