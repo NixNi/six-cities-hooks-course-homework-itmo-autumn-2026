@@ -10,8 +10,13 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
   fn: (...args: TArgs) => void,
   delay: number,
 ): DebouncedCallback<TArgs> {
+  const fnRef = useRef(fn);
   const timerIdRef = useRef<number | null>(null);
   const pendingArgsRef = useRef<TArgs | null>(null);
+
+  useEffect(() => {
+    fnRef.current = fn;
+  }, [fn]);
 
   useEffect(
     () => () => {
@@ -39,7 +44,7 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
       }
       const args = pendingArgsRef.current;
       cancel();
-      fn(...args);
+      fnRef.current(...args);
     };
 
     const debounced: DebouncedCallback<TArgs> = (...args: TArgs) => {
@@ -50,7 +55,7 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
         const currentArgs = pendingArgsRef.current;
         pendingArgsRef.current = null;
         if (currentArgs !== null) {
-          fn(...currentArgs);
+          fnRef.current(...currentArgs);
         }
       }, delay);
     };
@@ -59,5 +64,5 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
     debounced.flush = flush;
 
     return debounced;
-  }, [fn, delay]);
+  }, [delay]);
 }
