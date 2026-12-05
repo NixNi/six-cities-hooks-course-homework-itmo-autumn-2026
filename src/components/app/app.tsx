@@ -1,12 +1,13 @@
-function App() {
-  return (
-    <div className="page">
-      <main className="page__main container">
-        <h1>Six Cities</h1>
-        <p>Project setup is ready.</p>
-      </main>
-    </div>
-  );
+import {DEFAULT_CITY} from '../../const';
+import MainPage from '../../pages/main-page/main-page';
+import type {OfferPreview} from '../../types';
+
+interface AppProps {
+  offers: OfferPreview[];
+}
+
+function App({offers}: AppProps) {
+  return <MainPage offers={offers} activeCity={DEFAULT_CITY} />;
 }
 
 export default App;

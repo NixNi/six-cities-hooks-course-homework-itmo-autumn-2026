@@ -1,12 +1,14 @@
 import {render, screen} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
+import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
 import App from './app';
 
 describe('Component: App', () => {
-  it('renders correctly', () => {
-    render(<App />);
+  it('renders MainPage with offers and sets document title', () => {
+    render(<App offers={MOCK_OFFER_PREVIEWS} />);
 
-    expect(screen.getByRole('heading', {name: 'Six Cities'})).toBeInTheDocument();
-    expect(screen.getByText('Project setup is ready.')).toBeInTheDocument();
+    expect(document.title).toBe('Six Cities - Paris');
+    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText(MOCK_OFFER_PREVIEWS[0].title)).toBeInTheDocument();
   });
 });
