@@ -1,0 +1,35 @@
+export const CITIES = [
+  'Paris',
+  'Cologne',
+  'Brussels',
+  'Amsterdam',
+  'Hamburg',
+  'Dusseldorf',
+] as const;
+
+export type CityName = (typeof CITIES)[number];
+
+export const DEFAULT_CITY: CityName = 'Paris';
+
+export const MAX_RATING = 5;
+export const PERCENT_PER_STAR = 20;
+export const MAX_OFFER_IMAGES = 6;
+export const MAX_REVIEWS_COUNT = 10;
+export const MAX_NEARBY_OFFERS = 3;
+
+export const PAGE_TITLE_PREFIX = 'Six Cities';
+
+export const SORT_OPTIONS = [
+  'Popular',
+  'Price: low to high',
+  'Price: high to low',
+  'Top rated first',
+] as const;
+
+export const RATING_OPTIONS = [
+  {value: 1, label: 'terribly'},
+  {value: 2, label: 'badly'},
+  {value: 3, label: 'not bad'},
+  {value: 4, label: 'good'},
+  {value: 5, label: 'perfect'},
+] as const;
