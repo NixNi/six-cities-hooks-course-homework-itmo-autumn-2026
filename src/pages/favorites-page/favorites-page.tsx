@@ -1,0 +1,100 @@
+import Footer from '../../components/footer/footer';
+import Header from '../../components/header/header';
+import OfferCard from '../../components/offer-card/offer-card';
+import {PAGE_TITLE_PREFIX} from '../../const';
+import '../../styles/pages/favorites.css';
+import type {AuthInfo, OfferPreview} from '../../types';
+
+interface FavoritesPageProps {
+  favorites: OfferPreview[];
+  user?: AuthInfo | null;
+}
+
+function groupOffersByCity(offers: OfferPreview[]): [string, OfferPreview[]][] {
+  const groups = new Map<string, OfferPreview[]>();
+
+  for (const offer of offers) {
+    const cityOffers = groups.get(offer.city.name);
+
+    if (cityOffers) {
+      cityOffers.push(offer);
+    } else {
+      groups.set(offer.city.name, [offer]);
+    }
+  }
+
+  return Array.from(groups.entries());
+}
+
+function FavoritesPage({favorites, user = null}: FavoritesPageProps) {
+  const isEmpty = favorites.length === 0;
+  const groupedOffers = groupOffersByCity(favorites);
+
+  return (
+    <div className="page">
+      <title>{`${PAGE_TITLE_PREFIX} - Favorites (${String(favorites.length)})`}</title>
+      <meta name="description" content="Saved rental listings on Six Cities" />
+
+      <Header user={user} favoritesCount={favorites.length} />
+
+      <main className="page__main">
+        {isEmpty ? (
+          <div className="container favorites favorites--empty">
+            <h1 className="visually-hidden">Favorites (empty)</h1>
+            <section className="empty favorites__empty" aria-labelledby="favorites-empty-title">
+              <img
+                className="empty__image"
+                src="/img/nothing-saved.svg"
+                width="160"
+                height="160"
+                alt=""
+              />
+              <h2 className="empty__title" id="favorites-empty-title">
+                Nothing yet saved
+              </h2>
+              <p className="empty__text">
+                Save properties to narrow down search or plan your future trips
+              </p>
+              <a className="button favorites__find" href="/">
+                Find a place
+              </a>
+            </section>
+          </div>
+        ) : (
+          <div className="container favorites">
+            <h1 className="favorites__title">Saved listing</h1>
+            <ul className="favorites__list">
+              {groupedOffers.map(([cityName, cityOffers]) => {
+                const headingId = `fav-${cityName.toLowerCase()}`;
+
+                return (
+                  <li className="favorites__group" key={cityName}>
+                    <section className="favorites__city" aria-labelledby={headingId}>
+                      <h2 className="favorites__city-title" id={headingId}>
+                        <a className="favorites__city-link" href="/">
+                          <svg className="favorites__city-icon" aria-hidden="true">
+                            <use href="#icon-pin" />
+                          </svg>
+                          {cityName}
+                        </a>
+                      </h2>
+                      <div className="favorites__places">
+                        {cityOffers.map((offer) => (
+                          <OfferCard key={offer.id} offer={offer} variant="favorites" />
+                        ))}
+                      </div>
+                    </section>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default FavoritesPage;
