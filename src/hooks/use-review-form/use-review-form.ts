@@ -1,4 +1,4 @@
-import {useCallback, useReducer} from 'react';
+import {useCallback, useReducer, useRef} from 'react';
 import {
   MAX_RATING,
   MAX_REVIEW_LENGTH,
@@ -78,6 +78,7 @@ export function useReviewForm(
     isReviewDraft,
   );
   const [state, dispatch] = useReducer(reviewFormReducer, INITIAL_REVIEW_FORM_STATE);
+  const isSubmittingRef = useRef(false);
 
   const trimmedLength = draft.comment.trim().length;
   const isValid =
@@ -105,10 +106,11 @@ export function useReviewForm(
   );
 
   const submit = useCallback(async () => {
-    if (state.status === 'submitting' || !isValid) {
+    if (isSubmittingRef.current || state.status === 'submitting' || !isValid) {
       return;
     }
 
+    isSubmittingRef.current = true;
     dispatch({type: 'SUBMIT_START'});
 
     try {
@@ -123,6 +125,8 @@ export function useReviewForm(
       const message =
         error instanceof Error ? error.message : 'Failed to submit review. Please try again.';
       dispatch({type: 'SUBMIT_ERROR', payload: message});
+    } finally {
+      isSubmittingRef.current = false;
     }
   }, [state.status, isValid, submitReview, offerId, draft.rating, draft.comment, removeDraft]);
 
