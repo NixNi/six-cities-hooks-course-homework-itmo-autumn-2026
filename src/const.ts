@@ -1,3 +1,25 @@
+export enum AppRoute {
+  Main = '/',
+  Login = '/login',
+  Favorites = '/favorites',
+  Offer = '/offer/:id',
+}
+
+export enum AuthorizationStatus {
+  Auth = 'AUTH',
+  NoAuth = 'NO_AUTH',
+  Unknown = 'UNKNOWN',
+}
+
+export const VARIANT_CONFIG = {
+  variantNumber: 1,
+  searchDelayMs: 300,
+  maxRetries: 1,
+  storagePrefix: 'sc-alpha',
+  pageSize: 4,
+  recentCount: 3,
+} as const;
+
 export const CITIES = [
   'Paris',
   'Cologne',

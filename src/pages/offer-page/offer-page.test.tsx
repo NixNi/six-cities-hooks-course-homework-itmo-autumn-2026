@@ -1,5 +1,7 @@
 import {render, screen} from '@testing-library/react';
+import {MemoryRouter, Route, Routes} from 'react-router';
 import {describe, expect, it} from 'vitest';
+import {AppRoute} from '../../const';
 import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
 import {MOCK_REVIEWS} from '../../mocks/reviews';
 import {MOCK_USER} from '../../mocks/user';
@@ -10,11 +12,20 @@ describe('Page: OfferPage', () => {
     const offer = MOCK_OFFERS[0];
 
     render(
-      <OfferPage
-        offer={offer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
-      />,
+      <MemoryRouter initialEntries={[`/offer/${offer.id}`]}>
+        <Routes>
+          <Route
+            path={AppRoute.Offer}
+            element={
+              <OfferPage
+                offers={MOCK_OFFERS}
+                offerPreviews={MOCK_OFFER_PREVIEWS}
+                reviews={MOCK_REVIEWS}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(document.title).toBe(`Six Cities - ${offer.title}`);
@@ -24,12 +35,21 @@ describe('Page: OfferPage', () => {
     const offer = MOCK_OFFERS[0];
 
     const {container} = render(
-      <OfferPage
-        offer={offer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(1)}
-        user={MOCK_USER}
-      />,
+      <MemoryRouter initialEntries={[`/offer/${offer.id}`]}>
+        <Routes>
+          <Route
+            path={AppRoute.Offer}
+            element={
+              <OfferPage
+                offers={MOCK_OFFERS}
+                offerPreviews={MOCK_OFFER_PREVIEWS}
+                reviews={MOCK_REVIEWS}
+                user={MOCK_USER}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(container.querySelectorAll('.gallery__item')).toHaveLength(6);
@@ -43,15 +63,46 @@ describe('Page: OfferPage', () => {
     const singularOffer = MOCK_OFFERS[1];
 
     render(
-      <OfferPage
-        offer={singularOffer}
-        reviews={MOCK_REVIEWS}
-        nearbyOffers={MOCK_OFFER_PREVIEWS.slice(0, 3)}
-      />,
+      <MemoryRouter initialEntries={[`/offer/${singularOffer.id}`]}>
+        <Routes>
+          <Route
+            path={AppRoute.Offer}
+            element={
+              <OfferPage
+                offers={MOCK_OFFERS}
+                offerPreviews={MOCK_OFFER_PREVIEWS}
+                reviews={MOCK_REVIEWS}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('1 Bedroom')).toBeInTheDocument();
     expect(screen.getByText('Max 1 adult')).toBeInTheDocument();
     expect(screen.queryByRole('button', {name: 'Submit'})).not.toBeInTheDocument();
+  });
+
+  it('renders 404 NotFoundPage when offer id is unknown', () => {
+    render(
+      <MemoryRouter initialEntries={['/offer/non-existent-id']}>
+        <Routes>
+          <Route
+            path={AppRoute.Offer}
+            element={
+              <OfferPage
+                offers={MOCK_OFFERS}
+                offerPreviews={MOCK_OFFER_PREVIEWS}
+                reviews={MOCK_REVIEWS}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toBe('Six Cities - 404');
+    expect(screen.getByRole('heading', {name: /404\s*Not Found/})).toBeInTheDocument();
   });
 });
