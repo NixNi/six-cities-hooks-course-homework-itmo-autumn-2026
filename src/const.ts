@@ -38,6 +38,10 @@ export const PERCENT_PER_STAR = 20;
 export const MAX_OFFER_IMAGES = 6;
 export const MAX_REVIEWS_COUNT = 10;
 export const MAX_NEARBY_OFFERS = 3;
+export const MIN_REVIEW_RATING = 1;
+export const MIN_REVIEW_LENGTH = 50;
+export const MAX_REVIEW_LENGTH = 300;
+export const MOCK_REVIEW_SUBMIT_DELAY_MS = 300;
 
 export const PAGE_TITLE_PREFIX = 'Six Cities';
 
