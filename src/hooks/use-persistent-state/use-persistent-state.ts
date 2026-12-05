@@ -2,6 +2,11 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 
 type StateUpdater<T> = T | ((prev: T) => T);
 
+interface StoredEntry<T> {
+  key: string;
+  value: T;
+}
+
 function isUpdaterFunction<T>(value: StateUpdater<T>): value is (prev: T) => T {
   return typeof value === 'function';
 }
@@ -49,14 +54,24 @@ export function usePersistentState<T>(
     validateRef.current = validate;
   }, [initialValue, validate]);
 
-  const [storedValue, setStoredValue] = useState<T>(() =>
-    readStorageValue(key, initialValue, validate),
-  );
+  const [storedEntry, setStoredEntry] = useState<StoredEntry<T>>(() => ({
+    key,
+    value: readStorageValue(key, initialValue, validate),
+  }));
+
+  const currentValue =
+    storedEntry.key === key
+      ? storedEntry.value
+      : readStorageValue(key, initialValue, validate);
 
   const setValue = useCallback(
     (nextValue: StateUpdater<T>) => {
-      setStoredValue((prevValue) => {
-        const resolved = isUpdaterFunction(nextValue) ? nextValue(prevValue) : nextValue;
+      setStoredEntry((prevEntry) => {
+        const baseValue =
+          prevEntry.key === key
+            ? prevEntry.value
+            : readStorageValue(key, initialValueRef.current, validateRef.current);
+        const resolved = isUpdaterFunction(nextValue) ? nextValue(baseValue) : nextValue;
 
         try {
           window.localStorage.setItem(key, JSON.stringify(resolved));
@@ -64,7 +79,7 @@ export function usePersistentState<T>(
           // Ignore storage quota and privacy mode errors
         }
 
-        return resolved;
+        return {key, value: resolved};
       });
     },
     [key],
@@ -76,7 +91,7 @@ export function usePersistentState<T>(
     } catch {
       // Ignore storage access errors
     }
-    setStoredValue(initialValueRef.current);
+    setStoredEntry({key, value: initialValueRef.current});
   }, [key]);
 
   useEffect(() => {
@@ -86,13 +101,18 @@ export function usePersistentState<T>(
       }
 
       if (event.newValue === null) {
-        setStoredValue(initialValueRef.current);
+        setStoredEntry({key, value: initialValueRef.current});
         return;
       }
 
-      setStoredValue(
-        parseStoredValue(event.newValue, initialValueRef.current, validateRef.current),
-      );
+      setStoredEntry({
+        key,
+        value: parseStoredValue(
+          event.newValue,
+          initialValueRef.current,
+          validateRef.current,
+        ),
+      });
     };
 
     window.addEventListener('storage', handleStorage);
@@ -102,5 +122,5 @@ export function usePersistentState<T>(
     };
   }, [key]);
 
-  return [storedValue, setValue, removeValue] as const;
+  return [currentValue, setValue, removeValue] as const;
 }
