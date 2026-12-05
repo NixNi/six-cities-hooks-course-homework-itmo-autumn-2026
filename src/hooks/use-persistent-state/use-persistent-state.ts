@@ -122,5 +122,5 @@ export function usePersistentState<T>(
     };
   }, [key]);
 
-  return [currentValue, setValue, removeValue] as const;
+  return [currentValue, setValue, removeValue];
 }
