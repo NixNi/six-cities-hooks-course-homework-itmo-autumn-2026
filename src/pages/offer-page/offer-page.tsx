@@ -1,3 +1,4 @@
+import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferList from '../../components/offer-list/offer-list';
@@ -18,27 +19,37 @@ import {
   formatReviewDate,
   formatReviewDateAttr,
 } from '../../utils/format';
+import NotFoundPage from '../not-found-page/not-found-page';
 
 interface OfferPageProps {
-  offer: Offer;
+  offers: Offer[];
+  offerPreviews: OfferPreview[];
   reviews: Review[];
-  nearbyOffers: OfferPreview[];
   user?: AuthInfo | null;
   favoritesCount?: number;
 }
 
 function OfferPage({
-  offer,
+  offers,
+  offerPreviews,
   reviews,
-  nearbyOffers,
   user = null,
   favoritesCount = 0,
 }: OfferPageProps) {
+  const {id} = useParams();
+  const offer = offers.find((item) => item.id === id);
+
+  if (!offer) {
+    return <NotFoundPage user={user} favoritesCount={favoritesCount} />;
+  }
+
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES);
   const visibleReviews = [...reviews]
     .sort((first, second) => Date.parse(second.date) - Date.parse(first.date))
     .slice(0, MAX_REVIEWS_COUNT);
-  const visibleNearbyOffers = nearbyOffers.slice(0, MAX_NEARBY_OFFERS);
+  const visibleNearbyOffers = offerPreviews
+    .filter((item) => item.id !== offer.id)
+    .slice(0, MAX_NEARBY_OFFERS);
   const bookmarkClassName = offer.isFavorite
     ? 'bookmark offer-summary__bookmark bookmark--active'
     : 'bookmark offer-summary__bookmark';

@@ -1,13 +1,31 @@
-import {DEFAULT_CITY} from '../../const';
-import MainPage from '../../pages/main-page/main-page';
-import type {OfferPreview} from '../../types';
+import {useMemo} from 'react';
+import {RouterProvider, createBrowserRouter} from 'react-router';
+import {AuthorizationStatus} from '../../const';
+import {createAppRoutes} from './app-routes';
+import type {AppRoutesProps} from './app-routes';
 
-interface AppProps {
-  offers: OfferPreview[];
-}
+function App({
+  offers,
+  fullOffers,
+  reviews,
+  authorizationStatus = AuthorizationStatus.NoAuth,
+  user = null,
+}: AppRoutesProps) {
+  const router = useMemo(
+    () =>
+      createBrowserRouter(
+        createAppRoutes({
+          offers,
+          fullOffers,
+          reviews,
+          authorizationStatus,
+          user,
+        }),
+      ),
+    [offers, fullOffers, reviews, authorizationStatus, user],
+  );
 
-function App({offers}: AppProps) {
-  return <MainPage offers={offers} activeCity={DEFAULT_CITY} />;
+  return <RouterProvider router={router} />;
 }
 
 export default App;
