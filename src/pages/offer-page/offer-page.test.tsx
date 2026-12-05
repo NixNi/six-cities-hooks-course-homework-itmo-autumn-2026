@@ -83,4 +83,26 @@ describe('Page: OfferPage', () => {
     expect(screen.getByText('Max 1 adult')).toBeInTheDocument();
     expect(screen.queryByRole('button', {name: 'Submit'})).not.toBeInTheDocument();
   });
+
+  it('renders 404 NotFoundPage when offer id is unknown', () => {
+    render(
+      <MemoryRouter initialEntries={['/offer/non-existent-id']}>
+        <Routes>
+          <Route
+            path={AppRoute.Offer}
+            element={
+              <OfferPage
+                offers={MOCK_OFFERS}
+                offerPreviews={MOCK_OFFER_PREVIEWS}
+                reviews={MOCK_REVIEWS}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toBe('Six Cities - 404');
+    expect(screen.getByRole('heading', {name: /404\s*Not Found/})).toBeInTheDocument();
+  });
 });
