@@ -146,4 +146,28 @@ describe('Hook: usePersistentState', () => {
     });
     expect(result.current[0]).toEqual(INITIAL_DRAFT);
   });
+
+  it('isolates drafts across key changes without leaking or overwriting another offer draft', () => {
+    const offer2Key = `${VARIANT_CONFIG.storagePrefix}-draft-offer-2`;
+    const offer3Key = `${VARIANT_CONFIG.storagePrefix}-draft-offer-3`;
+    const offer2Draft: DraftData = {rating: 5, comment: 'Draft saved for offer 2'};
+    window.localStorage.setItem(offer2Key, JSON.stringify(offer2Draft));
+
+    const {result, rerender} = renderHook(
+      ({storageKey}) => usePersistentState(storageKey, INITIAL_DRAFT, isDraftData),
+      {initialProps: {storageKey: OFFER_1_KEY}},
+    );
+
+    act(() => {
+      result.current[1]({rating: 2, comment: 'Draft typed for offer 1'});
+    });
+    expect(result.current[0]).toEqual({rating: 2, comment: 'Draft typed for offer 1'});
+
+    rerender({storageKey: offer2Key});
+    expect(result.current[0]).toEqual(offer2Draft);
+    expect(window.localStorage.getItem(offer2Key)).toBe(JSON.stringify(offer2Draft));
+
+    rerender({storageKey: offer3Key});
+    expect(result.current[0]).toEqual(INITIAL_DRAFT);
+  });
 });
