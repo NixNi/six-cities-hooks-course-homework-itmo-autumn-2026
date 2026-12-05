@@ -124,4 +124,33 @@ describe('Hook: useReviewForm', () => {
     expect(result.current.status).toBe('editing');
     expect(result.current.rating).toBe(0);
   });
+
+  it('ignores a second synchronous submit while first submission is already in flight', async () => {
+    const resolvers: (() => void)[] = [];
+    const submitMock = vi.fn<(payload: ReviewSubmission) => Promise<void>>(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    const {result} = renderHook(() => useReviewForm('offer-1', submitMock));
+
+    act(() => {
+      result.current.setRating(5);
+      result.current.setComment(VALID_COMMENT);
+    });
+
+    await act(async () => {
+      const firstSubmit = result.current.submit();
+      const secondSubmit = result.current.submit();
+      for (const resolve of resolvers) {
+        resolve();
+      }
+      await Promise.all([firstSubmit, secondSubmit]);
+    });
+
+    expect(submitMock).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('success');
+  });
 });
