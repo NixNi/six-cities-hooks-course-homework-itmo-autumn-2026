@@ -192,4 +192,37 @@ describe('Hook: useYandexMap', () => {
       },
     });
   });
+
+  it('destroys map on unmount and ignores pending init if unmounted before script loads', async () => {
+    const mock = createMockYmaps3();
+    const containerRef = {current: container};
+
+    const pendingHook = renderHook(() =>
+      useYandexMap(containerRef, CITY_LOCATIONS.Paris, MOCK_OFFER_PREVIEWS, null, 'test-key'),
+    );
+
+    pendingHook.unmount();
+
+    window.ymaps3 = mock.api;
+    const script = document.head.querySelector('script');
+    act(() => {
+      script?.dispatchEvent(new Event('load'));
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mock.createdMaps).toHaveLength(0);
+
+    const readyHook = renderHook(() =>
+      useYandexMap(containerRef, CITY_LOCATIONS.Paris, MOCK_OFFER_PREVIEWS, null, 'test-key'),
+    );
+
+    await waitFor(() => {
+      expect(readyHook.result.current.status).toBe('ready');
+    });
+    expect(mock.createdMaps).toHaveLength(1);
+
+    readyHook.unmount();
+    expect(mock.mapDestroy).toHaveBeenCalledTimes(1);
+  });
 });
