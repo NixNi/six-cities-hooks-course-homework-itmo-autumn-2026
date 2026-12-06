@@ -59,4 +59,26 @@ describe('Hook: useKeydown', () => {
     unmount();
     expect(removeSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('does not re-subscribe when handler identity changes and invokes latest handler', () => {
+    const addSpy = vi.spyOn(document, 'addEventListener');
+    const firstHandler = vi.fn();
+    const secondHandler = vi.fn();
+
+    const {rerender} = renderHook(
+      ({handler}) => {
+        useKeydown('Escape', handler, true);
+      },
+      {initialProps: {handler: firstHandler}},
+    );
+
+    rerender({handler: secondHandler});
+
+    const keydownCalls = addSpy.mock.calls.filter(([eventName]) => eventName === 'keydown');
+    expect(keydownCalls).toHaveLength(1);
+
+    fireEvent.keyDown(document, {key: 'Escape'});
+    expect(firstHandler).not.toHaveBeenCalled();
+    expect(secondHandler).toHaveBeenCalledTimes(1);
+  });
 });

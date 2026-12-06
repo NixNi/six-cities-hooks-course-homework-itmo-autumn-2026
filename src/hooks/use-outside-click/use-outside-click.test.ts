@@ -61,4 +61,30 @@ describe('Hook: useOutsideClick', () => {
     unmount();
     expect(removeSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('does not re-subscribe when handler identity changes and invokes latest handler', () => {
+    const addSpy = vi.spyOn(document, 'addEventListener');
+    const element = document.createElement('div');
+    document.body.appendChild(element);
+
+    const firstHandler = vi.fn();
+    const secondHandler = vi.fn();
+    const ref = {current: element};
+
+    const {rerender} = renderHook(
+      ({handler}) => {
+        useOutsideClick(ref, handler, true);
+      },
+      {initialProps: {handler: firstHandler}},
+    );
+
+    rerender({handler: secondHandler});
+
+    const mousedownCalls = addSpy.mock.calls.filter(([eventName]) => eventName === 'mousedown');
+    expect(mousedownCalls).toHaveLength(1);
+
+    fireEvent.mouseDown(document.body);
+    expect(firstHandler).not.toHaveBeenCalled();
+    expect(secondHandler).toHaveBeenCalledTimes(1);
+  });
 });
