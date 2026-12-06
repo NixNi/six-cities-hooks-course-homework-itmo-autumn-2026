@@ -14,7 +14,9 @@ export function useMediaQuery(query: string): boolean {
       const mediaQueryList = window.matchMedia(query);
       mediaQueryList.addEventListener('change', onStoreChange);
 
-      return () => undefined;
+      return () => {
+        mediaQueryList.removeEventListener('change', onStoreChange);
+      };
     },
     [query],
   );
