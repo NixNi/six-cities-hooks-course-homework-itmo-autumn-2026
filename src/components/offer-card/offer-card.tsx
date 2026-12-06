@@ -1,3 +1,4 @@
+import type {FocusEvent} from 'react';
 import {Link} from 'react-router';
 import type {OfferPreview} from '../../types';
 import {formatOfferType} from '../../utils/format';
@@ -6,15 +7,41 @@ import Rating from '../rating/rating';
 interface OfferCardProps {
   offer: OfferPreview;
   variant?: 'default' | 'favorites';
+  isActive?: boolean;
+  onCardHover?: (offerId: string | null) => void;
 }
 
-function OfferCard({offer, variant = 'default'}: OfferCardProps) {
+function OfferCard({
+  offer,
+  variant = 'default',
+  isActive = false,
+  onCardHover,
+}: OfferCardProps) {
   const isFavorites = variant === 'favorites';
-  const cardClassName = isFavorites ? 'place-card place-card--row' : 'place-card';
+  const baseClassName = isFavorites ? 'place-card place-card--row' : 'place-card';
+  const cardClassName = isActive ? `${baseClassName} place-card--active` : baseClassName;
   const bookmarkClassName = offer.isFavorite
     ? 'bookmark place-card__bookmark bookmark--active'
     : 'bookmark place-card__bookmark';
   const bookmarkLabel = offer.isFavorite ? 'Remove from favorites' : 'Add to favorites';
+
+  const handleCardMouseEnter = () => {
+    onCardHover?.(offer.id);
+  };
+
+  const handleCardMouseLeave = () => {
+    onCardHover?.(null);
+  };
+
+  const handleCardFocus = () => {
+    onCardHover?.(offer.id);
+  };
+
+  const handleCardBlur = (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      onCardHover?.(null);
+    }
+  };
 
   const bookmarkButton = (
     <button
@@ -30,7 +57,13 @@ function OfferCard({offer, variant = 'default'}: OfferCardProps) {
   );
 
   return (
-    <article className={cardClassName}>
+    <article
+      className={cardClassName}
+      onMouseEnter={handleCardMouseEnter}
+      onMouseLeave={handleCardMouseLeave}
+      onFocus={handleCardFocus}
+      onBlur={handleCardBlur}
+    >
       <div className="place-card__image-wrapper">
         <img
           className="place-card__image"

@@ -3,12 +3,12 @@ import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferList from '../../components/offer-list/offer-list';
 import Rating from '../../components/rating/rating';
+import ReviewForm from '../../components/review-form/review-form';
 import {
   MAX_NEARBY_OFFERS,
   MAX_OFFER_IMAGES,
   MAX_REVIEWS_COUNT,
   PAGE_TITLE_PREFIX,
-  RATING_OPTIONS,
 } from '../../const';
 import '../../styles/pages/offer.css';
 import type {AuthInfo, Offer, OfferPreview, Review} from '../../types';
@@ -186,52 +186,7 @@ function OfferPage({
                 ))}
               </ul>
 
-              {user && (
-                <form className="review-form" action="#" method="post">
-                  <h3 className="review-form__title">Your review</h3>
-                  <fieldset className="rating-input">
-                    <legend className="rating-input__legend">Your rating</legend>
-                    <div className="rating-input__stars">
-                      {RATING_OPTIONS.map((option) => (
-                        <label className="rating-input__star" key={option.value}>
-                          <input
-                            className="rating-input__control"
-                            type="radio"
-                            name="rating"
-                            value={option.value}
-                          />
-                          <svg aria-hidden="true">
-                            <use href="#icon-star" />
-                          </svg>
-                          <span className="visually-hidden">{option.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <label className="visually-hidden" htmlFor="review-text">
-                    Review text
-                  </label>
-                  <textarea
-                    className="field review-form__textarea"
-                    id="review-text"
-                    name="review"
-                    rows={5}
-                    minLength={50}
-                    maxLength={300}
-                    aria-describedby="review-hint"
-                    placeholder="Tell how was your stay, what you like and what can be improved"
-                  />
-                  <div className="review-form__footer">
-                    <p className="review-form__hint" id="review-hint">
-                      To submit review please make sure to set rating and describe your stay with at
-                      least <b>50 characters</b>.
-                    </p>
-                    <button className="button review-form__submit" type="submit" disabled>
-                      Submit
-                    </button>
-                  </div>
-                </form>
-              )}
+              {user && <ReviewForm key={offer.id} offerId={offer.id} />}
             </section>
           </div>
         </div>

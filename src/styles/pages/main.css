@@ -180,6 +180,12 @@
 
 .search__input {
   padding-left: 40px;
+  padding-right: 44px;
+}
+
+.search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .search__icon {
@@ -191,6 +197,30 @@
   transform: translateY(-50%);
   fill: none;
   stroke: var(--color-muted);
+  stroke-width: 2;
+}
+
+.search__clear {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.search__clear svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
   stroke-width: 2;
 }
 
