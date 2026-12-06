@@ -70,37 +70,50 @@
 
 ## H3 `useOutsideClick`, `useKeydown`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/6
 
 **Что сделал:**
+Реализовал хуки `useOutsideClick(ref, handler, isActive)` и `useKeydown(key, handler, isActive)` для закрытия выпадающего меню сортировки `SortMenu` по клику вне списка и по нажатию `Escape`.
 
 **Какой баг поймал (или какую ошибку сделал сначала):**
+В первой реализации передал `handler` (и `key` в `useKeydown`) напрямую в массив зависимостей `useEffect`, подписывающегося на `document`. Если компонент-родитель при каждом рендере передаёт инлайн-колбэк (что для закрытия меню происходит постоянно), React при каждом рендере снимает слушатель с `document` и вешает новый заново.
 
 **Как заметил:**
+Написал тест, который ререндерит хуки с новой инлайн-функцией `handler` и считает вызовы `vi.spyOn(document, 'addEventListener')` / `removeEventListener` — при первом варианте число подписок росло пропорционально количеству рендеров вместо 1.
 
-**Красный тест:** <!-- ссылка на коммит, где тест падает -->
+**Красный тест:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/105b961e7e95a3fc56be01198d2d644334d72355
 
-**Как починил и почему именно так:** <!-- ссылка на коммит с исправлением -->
+**Как починил и почему именно так:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/2e811518829b851ee260b19100ec15deb212f343 — вынес `handler` (и `key` в `useKeydown`) в `useRef`, обновляемый отдельным `useEffect`, а из зависимостей эффекта подписки на `document` оставил только `[ref, isActive]` (и `[isActive]` в `useKeydown`). В следующем PR (M1) это будет переведено на `useEffectEvent`.
 
 **Что проверяют тесты (кроме обычного сценария):**
+- Отсутствие подписки на `document` при `isActive === false` и снятие слушателей при размонтировании / переходе в `false`.
+- Игнорирование кликов внутри целевого элемента (включая дочерние узлы) и срабатывание только при клике снаружи (для `mousedown`).
+- Поддержку массива клавиш и игнорирование других клавиш в `useKeydown`.
+- Отсутствие переподписки на `document` при смене ссылки на `handler` с вызовом именно новой версии колбэка.
 
 ---
 
 ## H4 `useUrlState`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/6
 
 **Что сделал:**
+Реализовал типизированный хук `useUrlState<T>(name, defaultValue, parse, options?)`, синхронизирующий состояние (`sort` и `q` на `MainPage`) с query-параметрами URL поверх `useSearchParams` из `react-router`.
 
 **Какой баг поймал (или какую ошибку сделал сначала):**
+В первой версии `useUrlState` вызывал `setSearchParams(updater)` без опции `{replace}`. Из-за этого даже для частых обновлений вроде ввода в поиск или вызова с `{replace: true}` каждый символ добавлял новую запись в историю браузера, ломая кнопку «Назад».
 
 **Как заметил:**
+Написал интеграционный тест с `MemoryRouter` и кнопкой возврата (`navigate(-1)`), где после изменения параметра в режиме `replace: true` переход «назад» должен был вернуть на предыдущую страницу (`/start`), а не на предыдущее состояние того же search-параметра.
 
-**Красный тест:** <!-- ссылка на коммит, где тест падает -->
+**Красный тест:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/9f4cde856d5358f9d157448216082c76d97b32f9
 
-**Как починил и почему именно так:** <!-- ссылка на коммит с исправлением -->
+**Как починил и почему именно так:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/8016039b9152d4f131f10f1b305bc5c6a986509b — пробросил вычисленный флаг `{replace: callOptions?.replace ?? defaultReplace}` вторым аргументом `setSearchParams`. Теперь сортировка `sort` по умолчанию пушится в историю, а поисковая строка `q` обновляется с `{replace: true}`.
 
 **Что проверяют тесты (кроме обычного сценария):**
+- Безопасный парсинг невалидного значения из URL с откатом к `defaultValue`.
+- Удаление query-параметра из URL при возврате к `defaultValue` или пустой строке с сохранением остальных параметров в URL.
+- Разницу между режимом push (`replace: false`) и replace (`replace: true`) при навигации «Назад».
 
 ---
 
@@ -274,13 +287,16 @@
 
 ## M3 `<ViewTransition>`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/6
 
 **Что сделал:**
+Обернул список карточек на `MainPage` и основной контент `OfferPage` в `<ViewTransition>`, добавил CSS-классы `.vt-slide-left`, `.vt-slide-right`, `.vt-page-forward`, `.vt-page-backward` в `src/styles/main.css` и подключил `startTransition` + `addTransitionType` для переключения городов (`city-forward` / `city-backward`), смены сортировки (`sort-change`) и перехода на карточку предложения (`nav-forward`). При этом ввод в строку поиска оставил обычным срочным обновлением `setQuery`.
 
-**Сравнение с моей версией (-):** <!-- что встроенный API делает за вас, что стало проще, что сложнее, упал ли какой-то тест после замены и почему -->
+**Сравнение с моей версией (-):**
+Отдельной ручной анимационной обёртки раньше не было: React 19 сам связывает переходы, запущенные через `startTransition`, с браузерным `document.startViewTransition` и выбирает CSS-анимацию по типу из `addTransitionType` (`update={...}`). Обычные обновления вне `startTransition` (набор текста в поиске) применяются мгновенно и без анимационной задержки. Сложность лишь в том, что React-типы `<ViewTransition>` в версии 19.3 ещё помечены как canary/experimental-совместимые на уровне браузера (нужна поддержка View Transitions API в браузере и проверка через `@supports`/graceful degradation).
 
 **Что оставил в итоге и почему:**
+Оставил встроенный `<ViewTransition>` с `startTransition` и `addTransitionType`, так как декларативное сопоставление типов перехода не требует ручного отслеживания DOM-снапшотов, а срочный ввод текста в поиске не тормозится анимацией списка.
 
 ---
 
