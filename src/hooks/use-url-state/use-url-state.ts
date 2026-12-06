@@ -17,25 +17,31 @@ export function useUrlState<T>(
   options?: UseUrlStateOptions<T>,
 ): readonly [T, (nextValue: T, callOptions?: SetUrlStateOptions) => void] {
   const [searchParams, setSearchParams] = useSearchParams();
+  const defaultReplace = options?.replace ?? false;
   const serialize = options?.serialize;
   const value = parse(searchParams.get(name));
 
   const setValue = useCallback(
-    (nextValue: T, _callOptions?: SetUrlStateOptions) => {
-      setSearchParams((prevParams) => {
-        const nextParams = new URLSearchParams(prevParams);
-        const serialized = serialize ? serialize(nextValue) : String(nextValue);
+    (nextValue: T, callOptions?: SetUrlStateOptions) => {
+      const replace = callOptions?.replace ?? defaultReplace;
 
-        if (nextValue === defaultValue || serialized.length === 0) {
-          nextParams.delete(name);
-        } else {
-          nextParams.set(name, serialized);
-        }
+      setSearchParams(
+        (prevParams) => {
+          const nextParams = new URLSearchParams(prevParams);
+          const serialized = serialize ? serialize(nextValue) : String(nextValue);
 
-        return nextParams;
-      });
+          if (nextValue === defaultValue || serialized.length === 0) {
+            nextParams.delete(name);
+          } else {
+            nextParams.set(name, serialized);
+          }
+
+          return nextParams;
+        },
+        {replace},
+      );
     },
-    [name, defaultValue, serialize, setSearchParams],
+    [name, defaultValue, defaultReplace, serialize, setSearchParams],
   );
 
   return [value, setValue];
