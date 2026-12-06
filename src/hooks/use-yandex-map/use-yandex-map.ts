@@ -51,11 +51,17 @@ export function useYandexMap(
   useEffect(() => {
     const container = containerRef.current;
     if (!hasApiKey || container === null) {
-      return;
+      return undefined;
     }
+
+    let isCancelled = false;
 
     loadYandexMaps(apiKey)
       .then((api) => {
+        if (isCancelled) {
+          return;
+        }
+
         const currentCity = cityRef.current;
         const map = new api.YMap(
           container,
@@ -74,11 +80,23 @@ export function useYandexMap(
         setMapStatus('ready');
       })
       .catch((error: unknown) => {
+        if (isCancelled) {
+          return;
+        }
+
         const message =
           error instanceof Error ? error.message : 'Failed to load Yandex Maps.';
         setLoadError(message);
         setMapStatus('error');
       });
+
+    return () => {
+      isCancelled = true;
+      markersRef.current = [];
+      mapRef.current?.destroy();
+      mapRef.current = null;
+      apiRef.current = null;
+    };
   }, [containerRef, hasApiKey, apiKey]);
 
   useEffect(() => {
