@@ -1,17 +1,23 @@
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {VARIANT_CONFIG} from '../../const';
+import {MEDIA_QUERIES, VARIANT_CONFIG} from '../../const';
 import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
+import {setupMatchMediaMock} from '../../test-utils/mock-match-media';
+import type {MockMatchMediaController} from '../../test-utils/mock-match-media';
 import MainPage from './main-page';
 
 describe('Page: MainPage', () => {
+  let matchMediaController: MockMatchMediaController | undefined;
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    matchMediaController?.restore();
+    matchMediaController = undefined;
   });
 
   it('highlights hovered card with place-card--active class', () => {
@@ -81,5 +87,31 @@ describe('Page: MainPage', () => {
 
     expect(searchInput).toHaveValue('');
     expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+  });
+
+  it('shows List/Map switch on mobile, unmounts hidden view, and shows both on desktop', () => {
+    matchMediaController = setupMatchMediaMock({[MEDIA_QUERIES.mobile]: true});
+
+    render(
+      <MemoryRouter>
+        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Paris" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('radiogroup', {name: 'View'})).toBeInTheDocument();
+    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.queryByRole('region', {name: 'Map'})).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', {name: 'Map'}));
+    expect(screen.getByRole('region', {name: 'Map'})).toBeInTheDocument();
+    expect(screen.queryByText('4 places to stay in Paris')).not.toBeInTheDocument();
+
+    act(() => {
+      matchMediaController?.setMatches(MEDIA_QUERIES.mobile, false);
+    });
+
+    expect(screen.queryByRole('radiogroup', {name: 'View'})).not.toBeInTheDocument();
+    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByRole('region', {name: 'Map'})).toBeInTheDocument();
   });
 });
