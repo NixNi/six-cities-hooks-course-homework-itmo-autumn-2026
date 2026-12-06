@@ -1,17 +1,25 @@
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {Provider} from 'react-redux';
 import {RouterProvider, createMemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
-import {AppRoute, AuthorizationStatus} from '../../const';
+import {AppRoute, AuthorizationStatus, DEFAULT_CITY} from '../../const';
 import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
 import {MOCK_REVIEWS} from '../../mocks/reviews';
 import {MOCK_USER} from '../../mocks/user';
+import {createAppStore} from '../../store';
 import {createAppRoutes} from './app-routes';
 
 function renderRoute(
   initialEntry: string,
   authorizationStatus: AuthorizationStatus = AuthorizationStatus.NoAuth,
 ) {
+  const store = createAppStore({
+    offers: {
+      city: DEFAULT_CITY,
+      offers: MOCK_OFFER_PREVIEWS,
+    },
+  });
   const router = createMemoryRouter(
     createAppRoutes({
       offers: MOCK_OFFER_PREVIEWS,
@@ -23,7 +31,11 @@ function renderRoute(
     {initialEntries: [initialEntry]},
   );
 
-  render(<RouterProvider router={router} />);
+  render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>,
+  );
 
   return router;
 }
@@ -33,7 +45,7 @@ describe('Application routing', () => {
     renderRoute(AppRoute.Main);
 
     expect(document.title).toBe('Six Cities - Paris');
-    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
     expect(screen.getByText(MOCK_OFFER_PREVIEWS[0].title)).toBeInTheDocument();
   });
 
@@ -94,6 +106,6 @@ describe('Application routing', () => {
     await user.click(logoLinks[0]);
 
     expect(router.state.location.pathname).toBe(AppRoute.Main);
-    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
   });
 });

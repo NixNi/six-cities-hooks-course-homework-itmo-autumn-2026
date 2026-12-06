@@ -107,13 +107,6 @@ export const SORT_TYPE_LIST: readonly SortType[] = [
   SortType.RatingDesc,
 ];
 
-export const SORT_OPTIONS = [
-  'Popular',
-  'Price: low to high',
-  'Price: high to low',
-  'Top rated first',
-] as const;
-
 export const RATING_OPTIONS = [
   {value: 1, label: 'terribly'},
   {value: 2, label: 'badly'},

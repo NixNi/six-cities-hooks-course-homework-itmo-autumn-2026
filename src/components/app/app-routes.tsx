@@ -1,5 +1,5 @@
 import type {RouteObject} from 'react-router';
-import {AppRoute, AuthorizationStatus, DEFAULT_CITY} from '../../const';
+import {AppRoute, AuthorizationStatus} from '../../const';
 import FavoritesPage from '../../pages/favorites-page/favorites-page';
 import LoginPage from '../../pages/login-page/login-page';
 import MainPage from '../../pages/main-page/main-page';
@@ -29,14 +29,7 @@ export function createAppRoutes({
   return [
     {
       path: AppRoute.Main,
-      element: (
-        <MainPage
-          offers={offers}
-          activeCity={DEFAULT_CITY}
-          user={user}
-          favoritesCount={favoritesCount}
-        />
-      ),
+      element: <MainPage user={user} favoritesCount={favoritesCount} />,
     },
     {
       path: AppRoute.Login,

@@ -1,11 +1,31 @@
 import {act, fireEvent, render, screen} from '@testing-library/react';
+import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {MEDIA_QUERIES, VARIANT_CONFIG} from '../../const';
+import {DEFAULT_CITY, MEDIA_QUERIES, VARIANT_CONFIG} from '../../const';
+import type {CityName} from '../../const';
 import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
+import {createAppStore} from '../../store';
 import {setupMatchMediaMock} from '../../test-utils/mock-match-media';
 import type {MockMatchMediaController} from '../../test-utils/mock-match-media';
 import MainPage from './main-page';
+
+function renderMainPage(city: CityName = DEFAULT_CITY, initialEntries: string[] = ['/']) {
+  const store = createAppStore({
+    offers: {
+      city,
+      offers: MOCK_OFFER_PREVIEWS,
+    },
+  });
+
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={initialEntries}>
+        <MainPage />
+      </MemoryRouter>
+    </Provider>,
+  );
+}
 
 describe('Page: MainPage', () => {
   let matchMediaController: MockMatchMediaController | undefined;
@@ -21,11 +41,7 @@ describe('Page: MainPage', () => {
   });
 
   it('highlights hovered card with place-card--active class', () => {
-    render(
-      <MemoryRouter>
-        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Paris" />
-      </MemoryRouter>,
-    );
+    renderMainPage();
 
     const firstCard = screen.getByText(MOCK_OFFER_PREVIEWS[0].title).closest('article');
     expect(firstCard).toBeInstanceOf(HTMLElement);
@@ -39,11 +55,7 @@ describe('Page: MainPage', () => {
   });
 
   it('filters offers by title only after variant delay and flushes immediately on Enter', () => {
-    render(
-      <MemoryRouter>
-        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Paris" />
-      </MemoryRouter>,
-    );
+    renderMainPage();
 
     const searchInput = screen.getByPlaceholderText('Search by title');
     fireEvent.change(searchInput, {target: {value: 'wood'}});
@@ -61,22 +73,18 @@ describe('Page: MainPage', () => {
     expect(screen.queryByText(MOCK_OFFER_PREVIEWS[0].title)).not.toBeInTheDocument();
     expect(screen.getByText('Wood and stone place')).toBeInTheDocument();
 
-    fireEvent.change(searchInput, {target: {value: 'forest'}});
+    fireEvent.change(searchInput, {target: {value: 'luxurious'}});
     fireEvent.keyDown(searchInput, {key: 'Enter'});
 
-    expect(screen.getByText('Forest house on the edge of the city')).toBeInTheDocument();
+    expect(screen.getByText(MOCK_OFFER_PREVIEWS[0].title)).toBeInTheDocument();
     expect(screen.queryByText('Wood and stone place')).not.toBeInTheDocument();
   });
 
   it('cancels pending search and clears filter when Clear button is clicked', () => {
-    render(
-      <MemoryRouter>
-        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Paris" />
-      </MemoryRouter>,
-    );
+    renderMainPage();
 
     const searchInput = screen.getByPlaceholderText('Search by title');
-    fireEvent.change(searchInput, {target: {value: 'canal'}});
+    fireEvent.change(searchInput, {target: {value: 'wood'}});
 
     const clearButton = screen.getByRole('button', {name: 'Clear search'});
     fireEvent.click(clearButton);
@@ -86,32 +94,71 @@ describe('Page: MainPage', () => {
     });
 
     expect(searchInput).toHaveValue('');
-    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
+  });
+
+  it('switches city via Redux and updates displayed offers and empty state', () => {
+    renderMainPage();
+
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
+
+    act(() => {
+      fireEvent.click(screen.getByRole('link', {name: 'Amsterdam'}));
+    });
+
+    expect(screen.getByText('1 place to stay in Amsterdam')).toBeInTheDocument();
+    expect(screen.getByText('Forest house on the edge of the city')).toBeInTheDocument();
+    expect(document.title).toBe('Six Cities - Amsterdam');
+
+    act(() => {
+      fireEvent.click(screen.getByRole('link', {name: 'Dusseldorf'}));
+    });
+
+    expect(screen.getByText('No places to stay available')).toBeInTheDocument();
+  });
+
+  it('sorts offers via SortMenu and reads initial sort and search from URL', () => {
+    const {container} = renderMainPage('Paris', ['/?sort=price-asc']);
+
+    const headingsAsc = Array.from(container.querySelectorAll('.place-card__title')).map(
+      (el) => el.textContent,
+    );
+    expect(headingsAsc).toEqual([
+      'Wood and stone place',
+      'Beautiful & luxurious apartment at great location',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', {name: /Sort by/}));
+    fireEvent.click(screen.getByRole('option', {name: 'Price: high to low'}));
+
+    const headingsDesc = Array.from(container.querySelectorAll('.place-card__title')).map(
+      (el) => el.textContent,
+    );
+    expect(headingsDesc).toEqual([
+      'Beautiful & luxurious apartment at great location',
+      'Wood and stone place',
+    ]);
   });
 
   it('shows List/Map switch on mobile, unmounts hidden view, and shows both on desktop', () => {
     matchMediaController = setupMatchMediaMock({[MEDIA_QUERIES.mobile]: true});
 
-    render(
-      <MemoryRouter>
-        <MainPage offers={MOCK_OFFER_PREVIEWS} activeCity="Paris" />
-      </MemoryRouter>,
-    );
+    renderMainPage();
 
     expect(screen.getByRole('radiogroup', {name: 'View'})).toBeInTheDocument();
-    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
     expect(screen.queryByRole('region', {name: 'Map'})).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', {name: 'Map'}));
     expect(screen.getByRole('region', {name: 'Map'})).toBeInTheDocument();
-    expect(screen.queryByText('4 places to stay in Paris')).not.toBeInTheDocument();
+    expect(screen.queryByText('2 places to stay in Paris')).not.toBeInTheDocument();
 
     act(() => {
       matchMediaController?.setMatches(MEDIA_QUERIES.mobile, false);
     });
 
     expect(screen.queryByRole('radiogroup', {name: 'View'})).not.toBeInTheDocument();
-    expect(screen.getByText('4 places to stay in Paris')).toBeInTheDocument();
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
     expect(screen.getByRole('region', {name: 'Map'})).toBeInTheDocument();
   });
 });
