@@ -1,0 +1,31 @@
+import {useCallback, useSyncExternalStore} from 'react';
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
+export function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (typeof window.matchMedia !== 'function') {
+        return () => undefined;
+      }
+
+      const mediaQueryList = window.matchMedia(query);
+      mediaQueryList.addEventListener('change', onStoreChange);
+
+      return () => undefined;
+    },
+    [query],
+  );
+
+  const getSnapshot = useCallback(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return false;
+    }
+
+    return window.matchMedia(query).matches;
+  }, [query]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
