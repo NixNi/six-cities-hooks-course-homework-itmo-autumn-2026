@@ -58,4 +58,28 @@ describe('Hook: useMediaQuery', () => {
       Object.defineProperty(window, 'matchMedia', descriptor);
     }
   });
+
+  it('unsubscribes from change listener on unmount and query change', () => {
+    const tabletQuery = '(max-width: 1143px)';
+    controller = setupMatchMediaMock({
+      [MEDIA_QUERIES.mobile]: true,
+      [tabletQuery]: false,
+    });
+
+    const {rerender, unmount} = renderHook(
+      ({query}) => useMediaQuery(query),
+      {initialProps: {query: MEDIA_QUERIES.mobile}},
+    );
+
+    expect(controller.getListenerCount(MEDIA_QUERIES.mobile)).toBe(1);
+
+    rerender({query: tabletQuery});
+    expect(controller.removeSpy).toHaveBeenCalledWith(MEDIA_QUERIES.mobile);
+    expect(controller.getListenerCount(MEDIA_QUERIES.mobile)).toBe(0);
+    expect(controller.getListenerCount(tabletQuery)).toBe(1);
+
+    unmount();
+    expect(controller.removeSpy).toHaveBeenCalledWith(tabletQuery);
+    expect(controller.getListenerCount(tabletQuery)).toBe(0);
+  });
 });
