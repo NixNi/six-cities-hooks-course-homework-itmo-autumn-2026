@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
 import type {RefObject} from 'react';
 
 export function useOutsideClick(
@@ -6,6 +6,12 @@ export function useOutsideClick(
   handler: () => void,
   isActive: boolean,
 ): void {
+  const handlerRef = useRef(handler);
+
+  useEffect(() => {
+    handlerRef.current = handler;
+  }, [handler]);
+
   useEffect(() => {
     if (!isActive) {
       return undefined;
@@ -21,7 +27,7 @@ export function useOutsideClick(
         return;
       }
 
-      handler();
+      handlerRef.current();
     };
 
     document.addEventListener('mousedown', handleMouseDown);
@@ -29,5 +35,5 @@ export function useOutsideClick(
     return () => {
       document.removeEventListener('mousedown', handleMouseDown);
     };
-  }, [ref, handler, isActive]);
+  }, [ref, isActive]);
 }
