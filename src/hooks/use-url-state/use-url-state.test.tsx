@@ -1,10 +1,12 @@
 import {act, renderHook} from '@testing-library/react';
 import type {ReactNode} from 'react';
-import {MemoryRouter, useLocation} from 'react-router';
+import {MemoryRouter, useLocation, useNavigate} from 'react-router';
 import {describe, expect, it} from 'vitest';
 import {DEFAULT_SORT_TYPE, SortType} from '../../const';
 import {parseSortType} from '../../utils/sort';
 import {useUrlState} from './use-url-state';
+
+const parseSearchQuery = (raw: string | null): string => raw ?? '';
 
 function createWrapper(initialEntries: string[]) {
   return function Wrapper({children}: {children: ReactNode}) {
@@ -55,5 +57,55 @@ describe('Hook: useUrlState', () => {
     });
     expect(result.current.sortState[0]).toBe(SortType.Popular);
     expect(result.current.location.search).toBe('?q=house');
+  });
+
+  it('replaces history entry when replace is true and pushes when replace is false', async () => {
+    const {result: replaceResult} = renderHook(
+      () => ({
+        queryState: useUrlState('q', '', parseSearchQuery, {replace: true}),
+        location: useLocation(),
+        navigate: useNavigate(),
+      }),
+      {wrapper: createWrapper(['/start', '/'])},
+    );
+
+    act(() => {
+      replaceResult.current.queryState[1]('h');
+      replaceResult.current.queryState[1]('ho');
+      replaceResult.current.queryState[1]('house');
+    });
+    expect(replaceResult.current.location.search).toBe('?q=house');
+
+    await act(async () => {
+      await replaceResult.current.navigate(-1);
+    });
+    expect(replaceResult.current.location.pathname).toBe('/start');
+
+    const {result: pushResult} = renderHook(
+      () => ({
+        sortState: useUrlState('sort', DEFAULT_SORT_TYPE, parseSortType, {replace: false}),
+        location: useLocation(),
+        navigate: useNavigate(),
+      }),
+      {wrapper: createWrapper(['/'])},
+    );
+
+    act(() => {
+      pushResult.current.sortState[1](SortType.PriceAsc);
+    });
+    act(() => {
+      pushResult.current.sortState[1](SortType.PriceDesc);
+    });
+    expect(pushResult.current.sortState[0]).toBe(SortType.PriceDesc);
+
+    await act(async () => {
+      await pushResult.current.navigate(-1);
+    });
+    expect(pushResult.current.sortState[0]).toBe(SortType.PriceAsc);
+
+    await act(async () => {
+      await pushResult.current.navigate(1);
+    });
+    expect(pushResult.current.sortState[0]).toBe(SortType.PriceDesc);
   });
 });
