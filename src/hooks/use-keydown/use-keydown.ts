@@ -1,17 +1,20 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent} from 'react';
 
 export function useKeydown(
   key: string | readonly string[],
   handler: (event: KeyboardEvent) => void,
   isActive: boolean,
 ): void {
-  const keyRef = useRef(key);
-  const handlerRef = useRef(handler);
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const isMatched =
+      typeof key === 'string'
+        ? event.key === key
+        : key.includes(event.key);
 
-  useEffect(() => {
-    keyRef.current = key;
-    handlerRef.current = handler;
-  }, [key, handler]);
+    if (isMatched) {
+      handler(event);
+    }
+  });
 
   useEffect(() => {
     if (!isActive) {
@@ -19,15 +22,7 @@ export function useKeydown(
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const targetKey = keyRef.current;
-      const isMatched =
-        typeof targetKey === 'string'
-          ? event.key === targetKey
-          : targetKey.includes(event.key);
-
-      if (isMatched) {
-        handlerRef.current(event);
-      }
+      onKeyDown(event);
     };
 
     document.addEventListener('keydown', handleKeyDown);
