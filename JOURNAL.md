@@ -286,13 +286,17 @@
 
 ## M2 `useActionState`, `useFormStatus`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/9
 
 **Что сделал:**
+Перевёл `ReviewForm` на `<form action={submitAction}>` + React 19 `useActionState`, вынес кнопку отправки в отдельный компонент `ReviewSubmitButton`, читающий состояние отправки через `useFormStatus` из `react-dom`. Управляемые поля черновика на `usePersistentState` (H6) и отправка через колбэк/thunk `postReviewAction` сохранены; файл `src/components/review-form/review-form.test.tsx` и остальные тесты не изменялись (О14 / Д32).
 
-**Сравнение с моей версией (H8):** <!-- что встроенный API делает за вас, что стало проще, что сложнее, упал ли какой-то тест после замены и почему -->
+**Сравнение с моей версией (H8):**
+`useActionState` забрал на себя переходы `submitting` / `error` и флаг `isPending`, а `useFormStatus` убрал необходимость прокидывать `isSubmitting` пропсом в `ReviewSubmitButton`. Однако React 19 автоматически сбрасывает **неуправляемые** поля формы после любого завершения `action` (в том числе при возврате текста ошибки), поэтому управляемое состояние `usePersistentState` (H6) пришлось оставить, чтобы данные не терялись при ошибке и черновик синхронизировался между вкладками.
+Кроме того, на нетронутом тесте `review-form.test.tsx` всплыло важное отличие `<form action>` от `onSubmit`: тест вызывает `fireEvent.submit(button)`, где `event.target` — это `<button>`, а не `<form>`. В H8 событие просто всплывало до `onSubmit`, а React 19 `<form action>` строит `new FormData(event.target)` строго от `event.target`, из-за чего `action` сначала не вызывался, а при попытке переслать из `onSubmit` jsdom падал с `TypeError: Failed to construct 'FormData': parameter 1 is not of type 'HTMLFormElement'`. Перехват в фазе capture на `<form>` (`event.target !== formElement` → `preventDefault()`, `stopPropagation()`, `formElement.requestSubmit()`) полностью решил несовместимость, сохранив чистый `<form action={submitAction}>` и зелёные тесты без их правки.
 
 **Что оставил в итоге и почему:**
+Оставил связку `useActionState` + `useFormStatus` для жизненного цикла отправки и управляемый `usePersistentState` для черновика — код формы стал короче за счёт отказа от ручного хранения `submitting`/`error`, а все требования к сохранению данных и черновикам выполнены.
 
 ---
 
