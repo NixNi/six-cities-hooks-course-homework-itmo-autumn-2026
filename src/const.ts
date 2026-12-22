@@ -84,12 +84,28 @@ export const MOCK_REVIEW_SUBMIT_DELAY_MS = 300;
 
 export const PAGE_TITLE_PREFIX = 'Six Cities';
 
-export const SORT_OPTIONS = [
-  'Popular',
-  'Price: low to high',
-  'Price: high to low',
-  'Top rated first',
-] as const;
+export enum SortType {
+  Popular = 'popular',
+  PriceAsc = 'price-asc',
+  PriceDesc = 'price-desc',
+  RatingDesc = 'rating-desc',
+}
+
+export const DEFAULT_SORT_TYPE = SortType.Popular;
+
+export const SORT_OPTION_LABELS: Record<SortType, string> = {
+  [SortType.Popular]: 'Popular',
+  [SortType.PriceAsc]: 'Price: low to high',
+  [SortType.PriceDesc]: 'Price: high to low',
+  [SortType.RatingDesc]: 'Top rated first',
+};
+
+export const SORT_TYPE_LIST: readonly SortType[] = [
+  SortType.Popular,
+  SortType.PriceAsc,
+  SortType.PriceDesc,
+  SortType.RatingDesc,
+];
 
 export const RATING_OPTIONS = [
   {value: 1, label: 'terribly'},

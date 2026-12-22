@@ -737,3 +737,67 @@ ol {
   stroke: currentColor;
   stroke-width: 2;
 }
+
+@keyframes vt-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vt-slide-out-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes vt-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vt-slide-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+::view-transition-old(.vt-slide-left),
+::view-transition-old(.vt-page-forward) {
+  animation: 220ms ease both vt-slide-out-left;
+}
+
+::view-transition-new(.vt-slide-left),
+::view-transition-new(.vt-page-forward) {
+  animation: 220ms ease both vt-slide-in-right;
+}
+
+::view-transition-old(.vt-slide-right),
+::view-transition-old(.vt-page-backward) {
+  animation: 220ms ease both vt-slide-out-right;
+}
+
+::view-transition-new(.vt-slide-right),
+::view-transition-new(.vt-page-backward) {
+  animation: 220ms ease both vt-slide-in-left;
+}

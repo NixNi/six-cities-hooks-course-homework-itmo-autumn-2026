@@ -1,6 +1,8 @@
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
+import {Provider} from 'react-redux';
 import {RouterProvider, createBrowserRouter} from 'react-router';
-import {AuthorizationStatus} from '../../const';
+import {AuthorizationStatus, DEFAULT_CITY} from '../../const';
+import {createAppStore} from '../../store';
 import {createAppRoutes} from './app-routes';
 import type {AppRoutesProps} from './app-routes';
 
@@ -11,6 +13,15 @@ function App({
   authorizationStatus = AuthorizationStatus.NoAuth,
   user = null,
 }: AppRoutesProps) {
+  const [appStore] = useState(() =>
+    createAppStore({
+      offers: {
+        city: DEFAULT_CITY,
+        offers,
+      },
+    }),
+  );
+
   const router = useMemo(
     () =>
       createBrowserRouter(
@@ -25,7 +36,11 @@ function App({
     [offers, fullOffers, reviews, authorizationStatus, user],
   );
 
-  return <RouterProvider router={router} />;
+  return (
+    <Provider store={appStore}>
+      <RouterProvider router={router} />
+    </Provider>
+  );
 }
 
 export default App;
