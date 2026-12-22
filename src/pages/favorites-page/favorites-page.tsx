@@ -1,12 +1,20 @@
+import {useEffect} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferCard from '../../components/offer-card/offer-card';
-import {AppRoute, CITIES, PAGE_TITLE_PREFIX} from '../../const';
+import ServerError from '../../components/server-error/server-error';
+import Spinner from '../../components/spinner/spinner';
+import {AppRoute, CITIES, PAGE_TITLE_PREFIX, RequestStatus} from '../../const';
 import type {CityName} from '../../const';
+import {fetchFavoritesAction} from '../../store/api-actions';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {changeCity} from '../../store/offers-slice';
-import {selectFavoriteOffers} from '../../store/selectors';
+import {
+  selectFavorites,
+  selectFavoritesError,
+  selectFavoritesStatus,
+} from '../../store/selectors';
 import '../../styles/pages/favorites.css';
 import type {OfferPreview} from '../../types';
 
@@ -32,14 +40,28 @@ function isCityName(value: string): value is CityName {
 
 function FavoritesPage() {
   const dispatch = useAppDispatch();
-  const favorites = useAppSelector(selectFavoriteOffers);
+  const favorites = useAppSelector(selectFavorites);
+  const status = useAppSelector(selectFavoritesStatus);
+  const error = useAppSelector(selectFavoritesError);
   const isEmpty = favorites.length === 0;
   const groupedOffers = groupOffersByCity(favorites);
+
+  useEffect(() => {
+    const request = dispatch(fetchFavoritesAction());
+
+    return () => {
+      request.abort();
+    };
+  }, [dispatch]);
 
   const handleCityClick = (cityName: string) => {
     if (isCityName(cityName)) {
       dispatch(changeCity(cityName));
     }
+  };
+
+  const handleRetry = () => {
+    void dispatch(fetchFavoritesAction());
   };
 
   return (
@@ -50,7 +72,22 @@ function FavoritesPage() {
       <Header />
 
       <main className="page__main">
-        {isEmpty ? (
+        {status === RequestStatus.Loading && isEmpty && (
+          <div className="container">
+            <Spinner text="Loading favorites..." />
+          </div>
+        )}
+        {status === RequestStatus.Error && (
+          <div className="container">
+            <ServerError
+              message={
+                error ?? 'Could not load favorites. Check your connection and try again.'
+              }
+              onRetry={handleRetry}
+            />
+          </div>
+        )}
+        {status !== RequestStatus.Loading && status !== RequestStatus.Error && isEmpty && (
           <div className="container favorites favorites--empty">
             <h1 className="visually-hidden">Favorites (empty)</h1>
             <section className="empty favorites__empty" aria-labelledby="favorites-empty-title">
@@ -72,7 +109,8 @@ function FavoritesPage() {
               </Link>
             </section>
           </div>
-        ) : (
+        )}
+        {status !== RequestStatus.Loading && status !== RequestStatus.Error && !isEmpty && (
           <div className="container favorites">
             <h1 className="favorites__title">Saved listing</h1>
             <ul className="favorites__list">

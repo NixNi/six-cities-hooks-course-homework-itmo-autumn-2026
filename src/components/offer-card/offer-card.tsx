@@ -3,6 +3,7 @@ import type {FocusEvent, MouseEvent} from 'react';
 import {Link, useNavigate} from 'react-router';
 import type {OfferPreview} from '../../types';
 import {formatOfferType} from '../../utils/format';
+import FavoriteButton from '../favorite-button/favorite-button';
 import Rating from '../rating/rating';
 
 interface OfferCardProps {
@@ -22,10 +23,6 @@ function OfferCard({
   const isFavorites = variant === 'favorites';
   const baseClassName = isFavorites ? 'place-card place-card--row' : 'place-card';
   const cardClassName = isActive ? `${baseClassName} place-card--active` : baseClassName;
-  const bookmarkClassName = offer.isFavorite
-    ? 'bookmark place-card__bookmark bookmark--active'
-    : 'bookmark place-card__bookmark';
-  const bookmarkLabel = offer.isFavorite ? 'Remove from favorites' : 'Add to favorites';
   const offerPath = `/offer/${offer.id}`;
 
   const handleCardMouseEnter = () => {
@@ -55,16 +52,11 @@ function OfferCard({
   };
 
   const bookmarkButton = (
-    <button
-      className={bookmarkClassName}
-      type="button"
-      aria-pressed={offer.isFavorite}
-    >
-      <svg aria-hidden="true">
-        <use href="#icon-bookmark" />
-      </svg>
-      <span className="visually-hidden">{bookmarkLabel}</span>
-    </button>
+    <FavoriteButton
+      offerId={offer.id}
+      isFavorite={offer.isFavorite}
+      className="place-card__bookmark"
+    />
   );
 
   return (

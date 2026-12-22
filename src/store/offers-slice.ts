@@ -3,7 +3,7 @@ import type {PayloadAction} from '@reduxjs/toolkit';
 import {DEFAULT_CITY, RequestStatus} from '../const';
 import type {CityName} from '../const';
 import type {OfferPreview} from '../types';
-import {fetchOffersAction} from './api-actions';
+import {fetchOffersAction, toggleFavoriteAction} from './api-actions';
 
 export interface OffersState {
   city: CityName;
@@ -52,6 +52,12 @@ const offersSlice = createSlice({
           action.payload ??
           action.error.message ??
           'We could not load the data. Check your connection and try again.';
+      })
+      .addCase(toggleFavoriteAction.fulfilled, (state, action) => {
+        const target = state.offers.find((offer) => offer.id === action.payload.offerId);
+        if (target) {
+          target.isFavorite = action.payload.isFavorite;
+        }
       });
   },
 });

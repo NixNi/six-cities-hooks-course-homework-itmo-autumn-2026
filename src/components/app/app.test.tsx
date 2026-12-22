@@ -32,6 +32,8 @@ function renderRoute(
     );
   mockApi.onGet(`${APIRoute.Comments}/${targetOffer.id}`).reply(200, TEST_REVIEWS);
   mockApi.onGet(`${APIRoute.Offers}/unknown-offer-id`).reply(404);
+  const favorites = TEST_OFFER_PREVIEWS.filter((item) => item.isFavorite);
+  mockApi.onGet(APIRoute.Favorite).reply(200, favorites);
 
   const store = createAppStore(
     {
@@ -46,6 +48,12 @@ function renderRoute(
         user: authorizationStatus === AuthorizationStatus.Auth ? TEST_USER : null,
         loginStatus: RequestStatus.Idle,
         loginError: null,
+      },
+      favorites: {
+        favorites: authorizationStatus === AuthorizationStatus.Auth ? favorites : [],
+        status: RequestStatus.Idle,
+        error: null,
+        toastError: null,
       },
     },
     api,
@@ -93,10 +101,12 @@ describe('Application routing', () => {
     expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
   });
 
-  it('renders FavoritesPage on "/favorites" for authorized user', () => {
+  it('renders FavoritesPage on "/favorites" for authorized user', async () => {
     renderRoute(AppRoute.Favorites, AuthorizationStatus.Auth);
 
-    expect(screen.getByRole('heading', {name: 'Saved listing'})).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Saved listing'})).toBeInTheDocument();
+    });
     expect(document.title).toBe('Six Cities - Favorites (3)');
   });
 

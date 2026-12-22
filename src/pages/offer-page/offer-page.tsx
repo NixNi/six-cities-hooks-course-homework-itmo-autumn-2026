@@ -1,5 +1,6 @@
 import {ViewTransition} from 'react';
 import {useParams} from 'react-router';
+import FavoriteButton from '../../components/favorite-button/favorite-button';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferList from '../../components/offer-list/offer-list';
@@ -83,10 +84,6 @@ function OfferPage() {
 
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES);
   const mapOffers = [...nearby, toOfferPreview(offer)];
-  const bookmarkClassName = offer.isFavorite
-    ? 'bookmark offer-summary__bookmark bookmark--active'
-    : 'bookmark offer-summary__bookmark';
-  const bookmarkLabel = offer.isFavorite ? 'Remove from favorites' : 'Add to favorites';
 
   const handleReviewSubmit = async (payload: ReviewSubmission): Promise<void> => {
     await dispatch(
@@ -153,16 +150,11 @@ function OfferPage() {
                 <p className="offer-summary__price">
                   <b>&euro;{offer.price}</b> / night
                 </p>
-                <button
-                  className={bookmarkClassName}
-                  type="button"
-                  aria-pressed={offer.isFavorite}
-                >
-                  <svg aria-hidden="true">
-                    <use href="#icon-bookmark" />
-                  </svg>
-                  <span className="visually-hidden">{bookmarkLabel}</span>
-                </button>
+                <FavoriteButton
+                  offerId={offer.id}
+                  isFavorite={offer.isFavorite}
+                  className="offer-summary__bookmark"
+                />
               </div>
             </aside>
 
