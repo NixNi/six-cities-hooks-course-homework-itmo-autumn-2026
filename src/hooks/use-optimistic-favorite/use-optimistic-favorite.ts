@@ -1,4 +1,4 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router';
 import {AppRoute, AuthorizationStatus} from '../../const';
 import {toggleFavoriteAction} from '../../store/api-actions';
@@ -23,10 +23,9 @@ function getErrorMessage(error: unknown): string {
   if (typeof error === 'string' && error.trim().length > 0) {
     return error;
   }
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-  return 'Could not update favorites. Please try again.';
+  return error instanceof Error && error.message.trim().length > 0
+    ? error.message
+    : 'Could not update favorites. Please try again.';
 }
 
 export function useOptimisticFavorite(
@@ -39,6 +38,16 @@ export function useOptimisticFavorite(
   const [optimisticState, setOptimisticState] = useState<OptimisticOverride | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const inFlightRef = useRef(false);
+  const desiredRef = useRef<boolean | null>(null);
+  const currentValueRef = useRef(isFavorite);
+
+  useEffect(() => {
+    if (!inFlightRef.current) {
+      currentValueRef.current = isFavorite;
+    }
+  }, [isFavorite]);
 
   const displayedFavorite =
     optimisticState?.base === isFavorite ? optimisticState.value : isFavorite;
@@ -54,26 +63,46 @@ export function useOptimisticFavorite(
       return;
     }
 
-    const nextValue = !displayedFavorite;
+    const baseValue = desiredRef.current ?? currentValueRef.current;
+    const nextValue = !baseValue;
+
     setError(null);
+    desiredRef.current = nextValue;
     setOptimisticState({base: isFavorite, value: nextValue});
+
+    if (inFlightRef.current) {
+      return;
+    }
+
+    inFlightRef.current = true;
     setIsPending(true);
 
-    void dispatch(toggleFavoriteAction({offerId, isFavorite: nextValue}))
-      .unwrap()
-      .then(() => {
+    const processQueue = async (): Promise<void> => {
+      try {
+        while (desiredRef.current !== null) {
+          const target = desiredRef.current;
+          await dispatch(toggleFavoriteAction({offerId, isFavorite: target})).unwrap();
+          currentValueRef.current = target;
+
+          if (desiredRef.current === target) {
+            desiredRef.current = null;
+          }
+        }
         setOptimisticState(null);
-      })
-      .catch((caughtError: unknown) => {
+      } catch (caughtError) {
         const message = getErrorMessage(caughtError);
+        desiredRef.current = null;
         setOptimisticState(null);
         setError(message);
         dispatch(setFavoriteError(message));
-      })
-      .finally(() => {
+      } finally {
+        inFlightRef.current = false;
         setIsPending(false);
-      });
-  }, [authorizationStatus, dispatch, displayedFavorite, isFavorite, navigate, offerId]);
+      }
+    };
+
+    void processQueue();
+  }, [authorizationStatus, dispatch, isFavorite, navigate, offerId]);
 
   return {
     isFavorite: displayedFavorite,
