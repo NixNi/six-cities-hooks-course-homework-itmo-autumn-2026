@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
-import {H2_RETRY_DELAY_MS, MAX_NEARBY_OFFERS} from '../../const';
+import {H2_RETRY_DELAY_MS, MAX_NEARBY_OFFERS, VARIANT_CONFIG} from '../../const';
 import {
   fetchNearbyOffersAction,
   fetchOfferAction,
@@ -22,6 +22,10 @@ export interface UseOfferLoaderResult {
   retry: () => void;
 }
 
+interface AbortableHandle {
+  abort: () => void;
+}
+
 function isOfferLoadError(value: unknown): value is OfferLoadError {
   return (
     typeof value === 'object' &&
@@ -31,6 +35,19 @@ function isOfferLoadError(value: unknown): value is OfferLoadError {
     typeof value.message === 'string' &&
     (value.kind === 'not-found' || value.kind === 'retryable' || value.kind === 'fatal')
   );
+}
+
+function isAbortError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  if ('name' in error && (error.name === 'AbortError' || error.name === 'CanceledError')) {
+    return true;
+  }
+  if ('code' in error && error.code === 'ERR_CANCELED') {
+    return true;
+  }
+  return false;
 }
 
 function getFailureInfo(error: unknown): OfferLoadError {
@@ -68,16 +85,42 @@ export function useOfferLoader(
       return undefined;
     }
 
-    const loadOffer = async () => {
+    let cancelled = false;
+    const isCancelled = (): boolean => cancelled;
+    let retryTimerId: number | null = null;
+    const activePromises: AbortableHandle[] = [];
+
+    const trackPromise = <T extends AbortableHandle>(promise: T): T => {
+      activePromises.push(promise);
+      return promise;
+    };
+
+    const loadOffer = async (attempt: number): Promise<void> => {
+      if (isCancelled()) {
+        return;
+      }
+
       setStatus('loading');
       setError(null);
 
       try {
-        const offer = await dispatch(fetchOfferAction(offerId)).unwrap();
+        const offerPromise = trackPromise(dispatch(fetchOfferAction(offerId)));
+        const offer = await offerPromise.unwrap();
+
+        if (isCancelled()) {
+          return;
+        }
+
+        const nearbyPromise = trackPromise(dispatch(fetchNearbyOffersAction(offerId)));
+        const reviewsPromise = trackPromise(dispatch(fetchOfferReviewsAction(offerId)));
         const [nearby, reviews] = await Promise.all([
-          dispatch(fetchNearbyOffersAction(offerId)).unwrap(),
-          dispatch(fetchOfferReviewsAction(offerId)).unwrap(),
+          nearbyPromise.unwrap(),
+          reviewsPromise.unwrap(),
         ]);
+
+        if (isCancelled()) {
+          return;
+        }
 
         dispatch(
           setOfferDetails({
@@ -88,20 +131,43 @@ export function useOfferLoader(
         );
         setStatus('success');
       } catch (caughtError) {
+        if (isCancelled() || isAbortError(caughtError)) {
+          return;
+        }
+
         const failure = getFailureInfo(caughtError);
         if (failure.kind === 'not-found') {
           dispatch(clearOfferDetails());
           setStatus('not-found');
           return;
         }
+
+        if (failure.kind === 'retryable' && attempt < VARIANT_CONFIG.maxRetries) {
+          retryTimerId = window.setTimeout(() => {
+            retryTimerId = null;
+            void loadOffer(attempt + 1);
+          }, retryDelayMs);
+          return;
+        }
+
         setError(failure.message);
         setStatus('error');
       }
     };
 
-    void loadOffer();
+    void loadOffer(0);
 
-    return undefined;
+    return () => {
+      cancelled = true;
+      if (retryTimerId !== null) {
+        window.clearTimeout(retryTimerId);
+        retryTimerId = null;
+      }
+      for (const promise of activePromises) {
+        promise.abort();
+      }
+      activePromises.length = 0;
+    };
   }, [dispatch, offerId, reloadCount, retryDelayMs]);
 
   const effectiveStatus: OfferLoaderStatus = offerId ? status : 'idle';
