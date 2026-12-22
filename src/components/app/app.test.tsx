@@ -1,35 +1,58 @@
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import axios from 'axios';
+import MockAdapter from 'axios-mock-adapter';
 import {Provider} from 'react-redux';
 import {RouterProvider, createMemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
-import {AppRoute, AuthorizationStatus, DEFAULT_CITY} from '../../const';
-import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
-import {MOCK_REVIEWS} from '../../mocks/reviews';
-import {MOCK_USER} from '../../mocks/user';
+import {APIRoute, AppRoute, AuthorizationStatus, DEFAULT_CITY, RequestStatus} from '../../const';
 import {createAppStore} from '../../store';
+import {
+  TEST_OFFER_PREVIEWS,
+  TEST_OFFERS,
+  TEST_REVIEWS,
+  TEST_USER,
+} from '../../test-utils/fixtures';
 import {createAppRoutes} from './app-routes';
 
 function renderRoute(
   initialEntry: string,
   authorizationStatus: AuthorizationStatus = AuthorizationStatus.NoAuth,
 ) {
-  const store = createAppStore({
-    offers: {
-      city: DEFAULT_CITY,
-      offers: MOCK_OFFER_PREVIEWS,
+  const api = axios.create();
+  const mockApi = new MockAdapter(api);
+  const targetOffer = TEST_OFFERS[0];
+
+  mockApi.onGet(`${APIRoute.Offers}/${targetOffer.id}`).reply(200, targetOffer);
+  mockApi
+    .onGet(`${APIRoute.Offers}/${targetOffer.id}/nearby`)
+    .reply(
+      200,
+      TEST_OFFER_PREVIEWS.filter((item) => item.id !== targetOffer.id),
+    );
+  mockApi.onGet(`${APIRoute.Comments}/${targetOffer.id}`).reply(200, TEST_REVIEWS);
+  mockApi.onGet(`${APIRoute.Offers}/unknown-offer-id`).reply(404);
+
+  const store = createAppStore(
+    {
+      offers: {
+        city: DEFAULT_CITY,
+        offers: TEST_OFFER_PREVIEWS,
+        status: RequestStatus.Success,
+        error: null,
+      },
+      user: {
+        authorizationStatus,
+        user: authorizationStatus === AuthorizationStatus.Auth ? TEST_USER : null,
+        loginStatus: RequestStatus.Idle,
+        loginError: null,
+      },
     },
-  });
-  const router = createMemoryRouter(
-    createAppRoutes({
-      offers: MOCK_OFFER_PREVIEWS,
-      fullOffers: MOCK_OFFERS,
-      reviews: MOCK_REVIEWS,
-      authorizationStatus,
-      user: authorizationStatus === AuthorizationStatus.Auth ? MOCK_USER : null,
-    }),
-    {initialEntries: [initialEntry]},
+    api,
   );
+  const router = createMemoryRouter(createAppRoutes(), {
+    initialEntries: [initialEntry],
+  });
 
   render(
     <Provider store={store}>
@@ -37,7 +60,7 @@ function renderRoute(
     </Provider>,
   );
 
-  return router;
+  return {router, mockApi};
 }
 
 describe('Application routing', () => {
@@ -46,7 +69,7 @@ describe('Application routing', () => {
 
     expect(document.title).toBe('Six Cities - Paris');
     expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
-    expect(screen.getByText(MOCK_OFFER_PREVIEWS[0].title)).toBeInTheDocument();
+    expect(screen.getByText(TEST_OFFER_PREVIEWS[0].title)).toBeInTheDocument();
   });
 
   it('renders LoginPage on "/login" route', () => {
@@ -56,8 +79,15 @@ describe('Application routing', () => {
     expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
   });
 
+  it('redirects authorized user from "/login" to "/"', () => {
+    const {router} = renderRoute(AppRoute.Login, AuthorizationStatus.Auth);
+
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
+  });
+
   it('redirects unauthorized user from "/favorites" to "/login"', () => {
-    const router = renderRoute(AppRoute.Favorites, AuthorizationStatus.NoAuth);
+    const {router} = renderRoute(AppRoute.Favorites, AuthorizationStatus.NoAuth);
 
     expect(router.state.location.pathname).toBe(AppRoute.Login);
     expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
@@ -70,19 +100,23 @@ describe('Application routing', () => {
     expect(document.title).toBe('Six Cities - Favorites (3)');
   });
 
-  it('renders OfferPage on "/offer/:id" for known id', () => {
-    const targetOffer = MOCK_OFFERS[0];
+  it('renders OfferPage on "/offer/:id" for known id', async () => {
+    const targetOffer = TEST_OFFERS[0];
     renderRoute(`/offer/${targetOffer.id}`);
 
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: targetOffer.title})).toBeInTheDocument();
+    });
     expect(document.title).toBe(`Six Cities - ${targetOffer.title}`);
-    expect(screen.getByRole('heading', {name: targetOffer.title})).toBeInTheDocument();
   });
 
-  it('renders NotFoundPage on "/offer/:id" for unknown id', () => {
+  it('renders NotFoundPage on "/offer/:id" for unknown id', async () => {
     renderRoute('/offer/unknown-offer-id');
 
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: /404\s*Not Found/})).toBeInTheDocument();
+    });
     expect(document.title).toBe('Six Cities - 404');
-    expect(screen.getByRole('heading', {name: /404\s*Not Found/})).toBeInTheDocument();
   });
 
   it('renders NotFoundPage on unknown route', () => {
@@ -94,13 +128,15 @@ describe('Application routing', () => {
 
   it('navigates from offer card link to OfferPage and back via header logo', async () => {
     const user = userEvent.setup();
-    const router = renderRoute(AppRoute.Main);
-    const targetOffer = MOCK_OFFER_PREVIEWS[0];
+    const {router} = renderRoute(AppRoute.Main);
+    const targetOffer = TEST_OFFER_PREVIEWS[0];
 
     await user.click(screen.getByRole('link', {name: targetOffer.title}));
 
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: targetOffer.title})).toBeInTheDocument();
+    });
     expect(router.state.location.pathname).toBe(`/offer/${targetOffer.id}`);
-    expect(screen.getByRole('heading', {name: targetOffer.title})).toBeInTheDocument();
 
     const logoLinks = screen.getAllByRole('link', {name: 'Six Cities - go to main page'});
     await user.click(logoLinks[0]);

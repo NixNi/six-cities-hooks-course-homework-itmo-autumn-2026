@@ -114,3 +114,25 @@ export const RATING_OPTIONS = [
   {value: 4, label: 'good'},
   {value: 5, label: 'perfect'},
 ] as const;
+
+export const AUTH_TOKEN_KEY = 'six-cities-token';
+export const API_TIMEOUT_MS = 5000;
+export const DEFAULT_BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
+export const H2_RETRY_DELAY_MS = 500;
+
+export const APIRoute = {
+  Offers: '/offers',
+  Login: '/login',
+  Logout: '/logout',
+  Comments: '/comments',
+  Favorite: '/favorite',
+} as const;
+
+export const RequestStatus = {
+  Idle: 'idle',
+  Loading: 'loading',
+  Success: 'success',
+  Error: 'error',
+} as const;
+
+export type RequestStatus = (typeof RequestStatus)[keyof typeof RequestStatus];

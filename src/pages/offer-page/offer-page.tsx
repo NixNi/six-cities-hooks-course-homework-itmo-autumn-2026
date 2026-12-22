@@ -7,27 +7,18 @@ import OffersMap from '../../components/offers-map/offers-map';
 import Rating from '../../components/rating/rating';
 import ReviewForm from '../../components/review-form/review-form';
 import ReviewList from '../../components/review-list/review-list';
-import {
-  MAX_NEARBY_OFFERS,
-  MAX_OFFER_IMAGES,
-  PAGE_TITLE_PREFIX,
-} from '../../const';
+import ServerError from '../../components/server-error/server-error';
+import Spinner from '../../components/spinner/spinner';
+import {AuthorizationStatus, MAX_OFFER_IMAGES, PAGE_TITLE_PREFIX} from '../../const';
+import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import type {ReviewSubmission} from '../../hooks/use-review-form/use-review-form';
+import {postReviewAction} from '../../store/api-actions';
+import {useAppDispatch, useAppSelector} from '../../store/hooks';
+import {selectAuthorizationStatus} from '../../store/selectors';
 import '../../styles/pages/offer.css';
-import type {AuthInfo, Offer, OfferPreview, Review} from '../../types';
-import {
-  formatBedrooms,
-  formatMaxAdults,
-  formatOfferType,
-} from '../../utils/format';
+import type {Offer, OfferPreview} from '../../types';
+import {formatBedrooms, formatMaxAdults, formatOfferType} from '../../utils/format';
 import NotFoundPage from '../not-found-page/not-found-page';
-
-interface OfferPageProps {
-  offers: Offer[];
-  offerPreviews: OfferPreview[];
-  reviews: Review[];
-  user?: AuthInfo | null;
-  favoritesCount?: number;
-}
 
 function toOfferPreview(offer: Offer): OfferPreview {
   return {
@@ -44,36 +35,75 @@ function toOfferPreview(offer: Offer): OfferPreview {
   };
 }
 
-function OfferPage({
-  offers,
-  offerPreviews,
-  reviews,
-  user = null,
-  favoritesCount = 0,
-}: OfferPageProps) {
+function OfferPage() {
   const {id} = useParams();
-  const offer = offers.find((item) => item.id === id);
+  const dispatch = useAppDispatch();
+  const authorizationStatus = useAppSelector(selectAuthorizationStatus);
+  const {status, offer, nearby, reviews, error, retry} = useOfferLoader(id);
 
-  if (!offer) {
-    return <NotFoundPage user={user} favoritesCount={favoritesCount} />;
+  if (status === 'not-found') {
+    return <NotFoundPage />;
+  }
+
+  if (status === 'loading' || status === 'idle') {
+    return (
+      <div className="page">
+        <title>{`${PAGE_TITLE_PREFIX} - Loading offer`}</title>
+        <Header />
+        <main className="page__main">
+          <div className="container">
+            <Spinner text="Loading offer..." />
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (status === 'error' || !offer) {
+    return (
+      <div className="page">
+        <title>{`${PAGE_TITLE_PREFIX} - Error`}</title>
+        <Header />
+        <main className="page__main">
+          <div className="container">
+            <ServerError
+              message={
+                error ??
+                'We could not load the data. Check your connection and try again in a minute.'
+              }
+              onRetry={retry}
+            />
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES);
-  const visibleNearbyOffers = offerPreviews
-    .filter((item) => item.id !== offer.id)
-    .slice(0, MAX_NEARBY_OFFERS);
-  const mapOffers = [...visibleNearbyOffers, toOfferPreview(offer)];
+  const mapOffers = [...nearby, toOfferPreview(offer)];
   const bookmarkClassName = offer.isFavorite
     ? 'bookmark offer-summary__bookmark bookmark--active'
     : 'bookmark offer-summary__bookmark';
   const bookmarkLabel = offer.isFavorite ? 'Remove from favorites' : 'Add to favorites';
+
+  const handleReviewSubmit = async (payload: ReviewSubmission): Promise<void> => {
+    await dispatch(
+      postReviewAction({
+        offerId: offer.id,
+        comment: payload.comment,
+        rating: payload.rating,
+      }),
+    ).unwrap();
+  };
 
   return (
     <div className="page">
       <title>{`${PAGE_TITLE_PREFIX} - ${offer.title}`}</title>
       <meta name="description" content={offer.description} />
 
-      <Header user={user} favoritesCount={favoritesCount} />
+      <Header />
 
       <ViewTransition
         enter={{
@@ -183,7 +213,9 @@ function OfferPage({
 
               <section className="offer__section reviews" aria-labelledby="reviews-title">
                 <ReviewList reviews={reviews} />
-                {user && <ReviewForm key={offer.id} offerId={offer.id} />}
+                {authorizationStatus === AuthorizationStatus.Auth && (
+                  <ReviewForm key={offer.id} offerId={offer.id} onSubmit={handleReviewSubmit} />
+                )}
               </section>
             </div>
           </div>
@@ -196,7 +228,7 @@ function OfferPage({
             <h2 className="near-places__title" id="near-title">
               Other places in the neighbourhood
             </h2>
-            <OfferList offers={visibleNearbyOffers} className="near-places__list" />
+            <OfferList offers={nearby} className="near-places__list" />
           </section>
         </main>
       </ViewTransition>

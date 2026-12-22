@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {DEFAULT_CITY} from '../const';
-import {MOCK_OFFER_PREVIEWS} from '../mocks/offers';
+import {DEFAULT_CITY, RequestStatus} from '../const';
+import {TEST_OFFER_PREVIEWS} from '../test-utils/fixtures';
 import {changeCity, initialState, offersReducer, setOffers} from './offers-slice';
 
 describe('Reducer: offersSlice', () => {
@@ -10,6 +10,8 @@ describe('Reducer: offersSlice', () => {
     expect(result).toEqual({
       city: DEFAULT_CITY,
       offers: [],
+      status: RequestStatus.Idle,
+      error: null,
     });
   });
 
@@ -22,10 +24,12 @@ describe('Reducer: offersSlice', () => {
   });
 
   it('fills offers list on offers/setOffers', () => {
-    const action = setOffers(MOCK_OFFER_PREVIEWS);
+    const action = setOffers(TEST_OFFER_PREVIEWS);
     expect(action.type).toBe('offers/setOffers');
 
     const result = offersReducer(initialState, action);
-    expect(result.offers).toEqual(MOCK_OFFER_PREVIEWS);
+    expect(result.offers).toEqual(TEST_OFFER_PREVIEWS);
+    expect(result.status).toBe(RequestStatus.Success);
+    expect(result.error).toBeNull();
   });
 });

@@ -1,14 +1,24 @@
+import type {MouseEvent} from 'react';
 import {Link} from 'react-router';
 import {AppRoute} from '../../const';
-import type {AuthInfo} from '../../types';
+import {logoutAction} from '../../store/api-actions';
+import {useAppDispatch, useAppSelector} from '../../store/hooks';
+import {selectFavoritesCount, selectUser} from '../../store/selectors';
 
 interface HeaderProps {
-  user?: AuthInfo | null;
-  favoritesCount?: number;
   isLoginPage?: boolean;
 }
 
-function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderProps) {
+function Header({isLoginPage = false}: HeaderProps) {
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
+  const favoritesCount = useAppSelector(selectFavoritesCount);
+
+  const handleSignOutClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    void dispatch(logoutAction());
+  };
+
   return (
     <header className="header">
       <div className="container header__inner">
@@ -39,7 +49,11 @@ function Header({user = null, favoritesCount = 0, isLoginPage = false}: HeaderPr
                   </span>
                 )}
               </Link>
-              <Link className="user-nav__link user-nav__link--signout" to={AppRoute.Main}>
+              <Link
+                className="user-nav__link user-nav__link--signout"
+                to={AppRoute.Main}
+                onClick={handleSignOutClick}
+              >
                 <span className="user-nav__label">Sign out</span>
                 <svg
                   width="20"
