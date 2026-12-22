@@ -1,7 +1,7 @@
 import {render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
-import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
+import {TEST_OFFER_PREVIEWS as MOCK_OFFER_PREVIEWS} from '../../test-utils/fixtures';
 import type {OfferPreview} from '../../types';
 import OfferCard from './offer-card';
 

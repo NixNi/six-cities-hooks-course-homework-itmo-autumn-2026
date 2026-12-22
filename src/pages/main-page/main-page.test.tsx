@@ -4,7 +4,7 @@ import {MemoryRouter} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {DEFAULT_CITY, MEDIA_QUERIES, RequestStatus, VARIANT_CONFIG} from '../../const';
 import type {CityName} from '../../const';
-import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
+import {TEST_OFFER_PREVIEWS as MOCK_OFFER_PREVIEWS} from '../../test-utils/fixtures';
 import {createAppStore} from '../../store';
 import {setupMatchMediaMock} from '../../test-utils/mock-match-media';
 import type {MockMatchMediaController} from '../../test-utils/mock-match-media';

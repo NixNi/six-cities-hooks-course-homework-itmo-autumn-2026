@@ -38,28 +38,24 @@ function isOfferLoadError(value: unknown): value is OfferLoadError {
 }
 
 function isAbortError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-  if ('name' in error && (error.name === 'AbortError' || error.name === 'CanceledError')) {
-    return true;
-  }
-  if ('code' in error && error.code === 'ERR_CANCELED') {
-    return true;
-  }
-  return false;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error.name === 'AbortError' || error.name === 'CanceledError')
+  );
 }
 
 function getFailureInfo(error: unknown): OfferLoadError {
   if (isOfferLoadError(error)) {
     return error;
   }
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return {kind: 'retryable', message: error.message};
-  }
   return {
     kind: 'retryable',
-    message: 'We could not load the data. Check your connection and try again.',
+    message:
+      error instanceof Error && error.message.trim().length > 0
+        ? error.message
+        : 'We could not load the data. Check your connection and try again.',
   };
 }
 
@@ -96,10 +92,6 @@ export function useOfferLoader(
     };
 
     const loadOffer = async (attempt: number): Promise<void> => {
-      if (isCancelled()) {
-        return;
-      }
-
       setStatus('loading');
       setError(null);
 

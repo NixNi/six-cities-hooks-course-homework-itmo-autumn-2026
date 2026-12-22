@@ -2,7 +2,7 @@ import type {LngLat} from '@yandex/ymaps3-types';
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {CITY_LOCATIONS} from '../../const';
-import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
+import {TEST_OFFER_PREVIEWS as MOCK_OFFER_PREVIEWS} from '../../test-utils/fixtures';
 import type {YandexMapEntity, YandexMapInstance, YandexMapsApi} from '../../vite-env';
 import {useYandexMap} from './use-yandex-map';
 import {resetYandexMapsLoader} from './yandex-maps-loader';

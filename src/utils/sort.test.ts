@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {SortType} from '../const';
-import {MOCK_OFFER_PREVIEWS} from '../mocks/offers';
+import {TEST_OFFER_PREVIEWS as MOCK_OFFER_PREVIEWS} from '../test-utils/fixtures';
 import {parseSortType, sortOffers} from './sort';
 
 describe('Sorting utilities', () => {

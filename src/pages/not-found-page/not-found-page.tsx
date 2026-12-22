@@ -3,20 +3,14 @@ import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import {AppRoute, PAGE_TITLE_PREFIX} from '../../const';
 import '../../styles/pages/not-found.css';
-import type {AuthInfo} from '../../types';
 
-interface NotFoundPageProps {
-  user?: AuthInfo | null;
-  favoritesCount?: number;
-}
-
-function NotFoundPage({user = null, favoritesCount = 0}: NotFoundPageProps) {
+function NotFoundPage() {
   return (
     <div className="page">
       <title>{`${PAGE_TITLE_PREFIX} - 404`}</title>
       <meta name="description" content="Page not found" />
 
-      <Header user={user} favoritesCount={favoritesCount} />
+      <Header />
 
       <main className="page__main">
         <section className="container not-found" aria-labelledby="not-found-title">

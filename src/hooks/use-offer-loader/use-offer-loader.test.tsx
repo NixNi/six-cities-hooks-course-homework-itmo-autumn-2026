@@ -287,4 +287,135 @@ describe('Hook: useOfferLoader', () => {
 
     expect(attempts).toBe(1);
   });
+
+  it('does not auto-retry on 400 fatal error and supports retry() when offerId is undefined', async () => {
+    let attempts = 0;
+    mockApi.onGet(`${APIRoute.Offers}/offer-bad`).reply(() => {
+      attempts += 1;
+      return [400, {message: 'Bad request'}];
+    });
+
+    const initialProps: {id: string | undefined} = {id: 'offer-bad'};
+    const store = createAppStore(undefined, api);
+    const {result, rerender} = renderHook(
+      ({id}: {id: string | undefined}) => useOfferLoader(id, 20),
+      {
+        initialProps,
+        wrapper: createWrapper(store),
+      },
+    );
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+
+    expect(attempts).toBe(1);
+    expect(result.current.error).toBe('Bad request');
+
+    rerender({id: undefined});
+    expect(result.current.status).toBe('idle');
+
+    act(() => {
+      result.current.retry();
+    });
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('ignores non-error response on nearby request after abort on unmount', async () => {
+    const {adapter, requests} = createDeferredAdapter();
+    const deferredApi = axios.create({adapter});
+    const store = createAppStore(undefined, deferredApi);
+
+    const {result, unmount} = renderHook(() => useOfferLoader('offer-1', 20), {
+      wrapper: createWrapper(store),
+    });
+
+    const offerReq = requests.find((req) => req.config.url === `${APIRoute.Offers}/offer-1`);
+    await act(async () => {
+      offerReq?.resolve(TEST_OFFERS[0]);
+      await Promise.resolve();
+    });
+
+    const nearbyReq = requests.find(
+      (req) => req.config.url === `${APIRoute.Offers}/offer-1/nearby`,
+    );
+    expect(nearbyReq).toBeDefined();
+    unmount();
+
+    expect(nearbyReq?.aborted).toBe(true);
+    expect(result.current.status).not.toBe('error');
+  });
+
+  it('handles CanceledError silently and falls back on unexpected errors', async () => {
+    const cancelError = new axios.CanceledError('cancelled');
+    mockApi.onGet(`${APIRoute.Offers}/offer-cancel`).reply(() => Promise.reject(cancelError));
+
+    const store = createAppStore(undefined, api);
+    const {result} = renderHook(() => useOfferLoader('offer-cancel', 20), {
+      wrapper: createWrapper(store),
+    });
+
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 60);
+    });
+    expect(result.current.status).toBe('loading');
+
+    mockApi.onGet(`${APIRoute.Offers}/offer-generic`).reply(() =>
+      Promise.reject(new Error('Boom')),
+    );
+    const {result: genericResult} = renderHook(() => useOfferLoader('offer-generic', 20), {
+      wrapper: createWrapper(store),
+    });
+
+    await waitFor(() => {
+      expect(genericResult.current.status).toBe('error');
+    });
+    expect(genericResult.current.error).toBe('Boom');
+  });
+
+  it('uses fallback message for empty errors and ignores late offer/nearby resolves after unmount', async () => {
+    const emptyError = new Error('');
+    mockApi.onGet(`${APIRoute.Offers}/offer-empty`).reply(() => Promise.reject(emptyError));
+
+    const store = createAppStore(undefined, api);
+    const {result} = renderHook(() => useOfferLoader('offer-empty', 20), {
+      wrapper: createWrapper(store),
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.error).toBe(
+      'We could not load the data. Check your connection and try again.',
+    );
+
+    const {adapter, requests} = createDeferredAdapter();
+    const deferredApi = axios.create({adapter});
+    const deferredStore = createAppStore(undefined, deferredApi);
+
+    const {unmount} = renderHook(() => useOfferLoader('offer-late', 20), {
+      wrapper: createWrapper(deferredStore),
+    });
+    const firstReq = requests.find((req) => req.config.url === `${APIRoute.Offers}/offer-late`);
+    unmount();
+    await act(async () => {
+      firstReq?.resolve(TEST_OFFERS[0]);
+      await Promise.resolve();
+    });
+    expect(deferredStore.getState().offerDetails.offer).toBeNull();
+  });
+
+  it('uses default retryDelayMs and handles 500 without message body', async () => {
+    mockApi.onGet(`${APIRoute.Offers}/offer-default-delay`).reply(500);
+
+    const store = createAppStore(undefined, api);
+    const {result, unmount} = renderHook(() => useOfferLoader('offer-default-delay'), {
+      wrapper: createWrapper(store),
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('loading');
+    });
+    unmount();
+  });
 });

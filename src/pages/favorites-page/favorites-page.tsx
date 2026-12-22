@@ -2,14 +2,13 @@ import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
 import OfferCard from '../../components/offer-card/offer-card';
-import {AppRoute, PAGE_TITLE_PREFIX} from '../../const';
+import {AppRoute, CITIES, PAGE_TITLE_PREFIX} from '../../const';
+import type {CityName} from '../../const';
+import {useAppDispatch, useAppSelector} from '../../store/hooks';
+import {changeCity} from '../../store/offers-slice';
+import {selectFavoriteOffers} from '../../store/selectors';
 import '../../styles/pages/favorites.css';
-import type {AuthInfo, OfferPreview} from '../../types';
-
-interface FavoritesPageProps {
-  favorites: OfferPreview[];
-  user?: AuthInfo | null;
-}
+import type {OfferPreview} from '../../types';
 
 function groupOffersByCity(offers: OfferPreview[]): [string, OfferPreview[]][] {
   const groups = new Map<string, OfferPreview[]>();
@@ -27,16 +26,28 @@ function groupOffersByCity(offers: OfferPreview[]): [string, OfferPreview[]][] {
   return Array.from(groups.entries());
 }
 
-function FavoritesPage({favorites, user = null}: FavoritesPageProps) {
+function isCityName(value: string): value is CityName {
+  return CITIES.some((city) => city === value);
+}
+
+function FavoritesPage() {
+  const dispatch = useAppDispatch();
+  const favorites = useAppSelector(selectFavoriteOffers);
   const isEmpty = favorites.length === 0;
   const groupedOffers = groupOffersByCity(favorites);
+
+  const handleCityClick = (cityName: string) => {
+    if (isCityName(cityName)) {
+      dispatch(changeCity(cityName));
+    }
+  };
 
   return (
     <div className="page">
       <title>{`${PAGE_TITLE_PREFIX} - Favorites (${String(favorites.length)})`}</title>
       <meta name="description" content="Saved rental listings on Six Cities" />
 
-      <Header user={user} favoritesCount={favorites.length} />
+      <Header />
 
       <main className="page__main">
         {isEmpty ? (
@@ -72,7 +83,13 @@ function FavoritesPage({favorites, user = null}: FavoritesPageProps) {
                   <li className="favorites__group" key={cityName}>
                     <section className="favorites__city" aria-labelledby={headingId}>
                       <h2 className="favorites__city-title" id={headingId}>
-                        <Link className="favorites__city-link" to={AppRoute.Main}>
+                        <Link
+                          className="favorites__city-link"
+                          to={AppRoute.Main}
+                          onClick={() => {
+                            handleCityClick(cityName);
+                          }}
+                        >
                           <svg className="favorites__city-icon" aria-hidden="true">
                             <use href="#icon-pin" />
                           </svg>
