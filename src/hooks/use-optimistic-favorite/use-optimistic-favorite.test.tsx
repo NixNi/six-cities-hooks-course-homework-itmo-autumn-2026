@@ -223,4 +223,80 @@ describe('Hook: useOptimisticFavorite', () => {
     expect(result.current.isFavorite).toBe(false);
     expect(result.current.error).toBeNull();
   });
+
+  it('serializes rapid double click (false -> true -> false) so final state matches server', async () => {
+    const target = {...TEST_OFFER_PREVIEWS[0], isFavorite: false};
+    const {adapter, requests, getMaxConcurrent} = createFavDeferredAdapter();
+    const store = createAuthStore(axios.create({adapter}), false);
+
+    const {result} = renderHook(() => useConnectedFavorite(target.id), {
+      wrapper: createWrapper(store),
+    });
+
+    act(() => {
+      result.current.toggleFavorite();
+      result.current.toggleFavorite();
+    });
+
+    expect(result.current.isFavorite).toBe(false);
+    expect(requests).toHaveLength(1);
+    expect(getMaxConcurrent()).toBe(1);
+    expect(requests[0]?.url).toBe(`${APIRoute.Favorite}/${target.id}/1`);
+
+    await act(async () => {
+      requests[0]?.resolve({...target, isFavorite: true});
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(requests).toHaveLength(2);
+    });
+    expect(requests[1]?.url).toBe(`${APIRoute.Favorite}/${target.id}/0`);
+    expect(getMaxConcurrent()).toBe(1);
+
+    await act(async () => {
+      requests[1]?.resolve({...target, isFavorite: false});
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+    expect(result.current.isFavorite).toBe(false);
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(false);
+    expect(store.getState().favorites.favorites).toHaveLength(0);
+  });
+
+  it('skips redundant request on rapid triple click (false -> true -> false -> true)', async () => {
+    const target = {...TEST_OFFER_PREVIEWS[0], isFavorite: false};
+    const {adapter, requests, getMaxConcurrent} = createFavDeferredAdapter();
+    const store = createAuthStore(axios.create({adapter}), false);
+
+    const {result} = renderHook(() => useConnectedFavorite(target.id), {
+      wrapper: createWrapper(store),
+    });
+
+    act(() => {
+      result.current.toggleFavorite();
+      result.current.toggleFavorite();
+      result.current.toggleFavorite();
+    });
+
+    expect(result.current.isFavorite).toBe(true);
+    expect(requests).toHaveLength(1);
+    expect(getMaxConcurrent()).toBe(1);
+
+    await act(async () => {
+      requests[0]?.resolve({...target, isFavorite: true});
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+    expect(requests).toHaveLength(1);
+    expect(result.current.isFavorite).toBe(true);
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(true);
+    expect(store.getState().favorites.favorites).toHaveLength(1);
+  });
 });
