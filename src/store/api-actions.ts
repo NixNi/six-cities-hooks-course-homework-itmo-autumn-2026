@@ -6,10 +6,12 @@ import {dropToken, saveToken} from '../services/token';
 import type {
   AuthCredentials,
   AuthInfo,
+  FavoriteStatusPayload,
   Offer,
   OfferPreview,
   Review,
   ReviewPayload,
+  ToggleFavoriteResult,
 } from '../types';
 
 export interface OfferLoadError {
@@ -113,10 +115,62 @@ export const fetchOffersAction = createAsyncThunk<OfferPreview[], undefined, Mes
   },
 );
 
+export const fetchFavoritesAction = createAsyncThunk<OfferPreview[], undefined, MessageThunkConfig>(
+  'favorites/fetchAll',
+  async (_arg, {extra: api, signal, rejectWithValue}) => {
+    try {
+      const {data} = await api.get<OfferPreview[]>(APIRoute.Favorite, {signal});
+      return data;
+    } catch (error) {
+      if (signal.aborted || axios.isCancel(error)) {
+        throw error;
+      }
+      return rejectWithValue(
+        getResponseErrorMessage(error, 'Could not load favorites. Please try again.'),
+      );
+    }
+  },
+);
+
+export const toggleFavoriteAction = createAsyncThunk<
+  ToggleFavoriteResult,
+  FavoriteStatusPayload,
+  MessageThunkConfig
+>('favorites/toggle', async ({offerId, isFavorite}, {extra: api, rejectWithValue}) => {
+  const statusCode = isFavorite ? 1 : 0;
+
+  try {
+    const {data} = await api.post<OfferPreview>(
+      `${APIRoute.Favorite}/${offerId}/${String(statusCode)}`,
+    );
+    return {
+      offerId,
+      isFavorite: data.isFavorite,
+      offer: data,
+    };
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const httpStatus = error.response?.status;
+      if ((isFavorite && httpStatus === 409) || (!isFavorite && httpStatus === 404)) {
+        return {
+          offerId,
+          isFavorite,
+          offer: null,
+        };
+      }
+    }
+
+    return rejectWithValue(
+      getResponseErrorMessage(error, 'Could not update favorites. Please try again.'),
+    );
+  }
+});
+
 export const checkAuthAction = createAsyncThunk<AuthInfo, undefined, ThunkConfig>(
   'user/checkAuth',
-  async (_arg, {extra: api, signal}) => {
+  async (_arg, {extra: api, dispatch, signal}) => {
     const {data} = await api.get<AuthInfo>(APIRoute.Login, {signal});
+    void dispatch(fetchFavoritesAction());
     return data;
   },
 );
@@ -128,6 +182,7 @@ export const loginAction = createAsyncThunk<AuthInfo, AuthCredentials, MessageTh
       const {data} = await api.post<AuthInfo>(APIRoute.Login, credentials);
       saveToken(data.token);
       void dispatch(fetchOffersAction());
+      void dispatch(fetchFavoritesAction());
       return data;
     } catch (error) {
       return rejectWithValue(

@@ -62,3 +62,14 @@ export interface ReviewPayload {
   comment: string;
   rating: number;
 }
+
+export interface FavoriteStatusPayload {
+  offerId: string;
+  isFavorite: boolean;
+}
+
+export interface ToggleFavoriteResult {
+  offerId: string;
+  isFavorite: boolean;
+  offer: OfferPreview | null;
+}

@@ -2,6 +2,7 @@ export type {
   AuthCredentials,
   AuthInfo,
   City,
+  FavoriteStatusPayload,
   Host,
   Location,
   Offer,
@@ -9,4 +10,5 @@ export type {
   OfferType,
   Review,
   ReviewPayload,
+  ToggleFavoriteResult,
 } from './offer';

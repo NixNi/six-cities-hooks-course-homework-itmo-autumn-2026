@@ -1,7 +1,7 @@
 import {createSlice} from '@reduxjs/toolkit';
 import type {PayloadAction} from '@reduxjs/toolkit';
 import type {Offer, OfferPreview, Review} from '../types';
-import {postReviewAction} from './api-actions';
+import {postReviewAction, toggleFavoriteAction} from './api-actions';
 
 export interface OfferDetailsState {
   offer: Offer | null;
@@ -31,11 +31,21 @@ const offerDetailsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(postReviewAction.fulfilled, (state, action) => {
-      if (state.offer?.id === action.meta.arg.offerId) {
-        state.reviews.unshift(action.payload);
-      }
-    });
+    builder
+      .addCase(postReviewAction.fulfilled, (state, action) => {
+        if (state.offer?.id === action.meta.arg.offerId) {
+          state.reviews.unshift(action.payload);
+        }
+      })
+      .addCase(toggleFavoriteAction.fulfilled, (state, action) => {
+        if (state.offer?.id === action.payload.offerId) {
+          state.offer.isFavorite = action.payload.isFavorite;
+        }
+        const nearbyItem = state.nearby.find((item) => item.id === action.payload.offerId);
+        if (nearbyItem) {
+          nearbyItem.isFavorite = action.payload.isFavorite;
+        }
+      });
   },
 });
 

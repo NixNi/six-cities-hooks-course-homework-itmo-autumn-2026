@@ -14,12 +14,14 @@ export const selectCityOffers = createSelector(
   (offers, city) => offers.filter((offer) => offer.city.name === city),
 );
 
-export const selectFavoriteOffers = createSelector([selectOffers], (offers) =>
-  offers.filter((offer) => offer.isFavorite),
-);
+export const selectFavorites = (state: RootState): OfferPreview[] => state.favorites.favorites;
+export const selectFavoritesStatus = (state: RootState): RequestStatus => state.favorites.status;
+export const selectFavoritesError = (state: RootState): string | null => state.favorites.error;
+export const selectFavoriteToastError = (state: RootState): string | null =>
+  state.favorites.toastError;
 
 export const selectFavoritesCount = (state: RootState): number =>
-  state.user.user ? selectFavoriteOffers(state).length : 0;
+  state.user.user ? state.favorites.favorites.length : 0;
 
 export const selectAuthorizationStatus = (state: RootState): AuthorizationStatus =>
   state.user.authorizationStatus;

@@ -6,7 +6,7 @@ import {AppRoute, CITIES, PAGE_TITLE_PREFIX} from '../../const';
 import type {CityName} from '../../const';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {changeCity} from '../../store/offers-slice';
-import {selectFavoriteOffers} from '../../store/selectors';
+import {selectFavorites} from '../../store/selectors';
 import '../../styles/pages/favorites.css';
 import type {OfferPreview} from '../../types';
 
@@ -32,7 +32,7 @@ function isCityName(value: string): value is CityName {
 
 function FavoritesPage() {
   const dispatch = useAppDispatch();
-  const favorites = useAppSelector(selectFavoriteOffers);
+  const favorites = useAppSelector(selectFavorites);
   const isEmpty = favorites.length === 0;
   const groupedOffers = groupOffersByCity(favorites);
 

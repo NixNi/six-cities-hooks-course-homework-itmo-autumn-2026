@@ -5,6 +5,7 @@ import {APIRoute, AUTH_TOKEN_KEY, AuthorizationStatus, RequestStatus} from '../c
 import {TEST_OFFER_PREVIEWS, TEST_OFFERS, TEST_REVIEWS, TEST_USER} from '../test-utils/fixtures';
 import {
   checkAuthAction,
+  fetchFavoritesAction,
   fetchNearbyOffersAction,
   fetchOfferAction,
   fetchOfferReviewsAction,
@@ -12,9 +13,11 @@ import {
   loginAction,
   logoutAction,
   postReviewAction,
+  toggleFavoriteAction,
 } from './api-actions';
 import {createAppStore} from './index';
 import {setOfferDetails} from './offer-details-slice';
+import {setOffers} from './offers-slice';
 
 describe('Async actions (axios-mock-adapter)', () => {
   let api = axios.create();
@@ -53,6 +56,7 @@ describe('Async actions (axios-mock-adapter)', () => {
 
   it('sets Auth on checkAuthAction 200 and NoAuth on 401', async () => {
     mockApi.onGet(APIRoute.Login).reply(200, TEST_USER);
+    mockApi.onGet(APIRoute.Favorite).reply(200, []);
     const authStore = createAppStore(undefined, api);
     await authStore.dispatch(checkAuthAction());
 
@@ -71,6 +75,7 @@ describe('Async actions (axios-mock-adapter)', () => {
   it('saves token on loginAction success and drops token on logoutAction', async () => {
     mockApi.onPost(APIRoute.Login).reply(201, TEST_USER);
     mockApi.onGet(APIRoute.Offers).reply(200, TEST_OFFER_PREVIEWS);
+    mockApi.onGet(APIRoute.Favorite).reply(200, []);
     mockApi.onDelete(APIRoute.Logout).reply(204);
 
     const store = createAppStore(undefined, api);
@@ -84,6 +89,7 @@ describe('Async actions (axios-mock-adapter)', () => {
 
     expect(store.getState().user.authorizationStatus).toBe(AuthorizationStatus.NoAuth);
     expect(store.getState().user.user).toBeNull();
+    expect(store.getState().favorites.favorites).toEqual([]);
     expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
   });
 
@@ -143,5 +149,73 @@ describe('Async actions (axios-mock-adapter)', () => {
 
     expect(store.getState().offerDetails.reviews[0]).toEqual(createdReview);
     expect(store.getState().offerDetails.reviews).toHaveLength(TEST_REVIEWS.length + 1);
+  });
+
+  it('loads favorites on 200 and stores error on 500', async () => {
+    const favorites = TEST_OFFER_PREVIEWS.filter((item) => item.isFavorite);
+    mockApi.onGet(APIRoute.Favorite).reply(200, favorites);
+
+    const store = createAppStore(undefined, api);
+    await store.dispatch(fetchFavoritesAction());
+
+    expect(store.getState().favorites.status).toBe(RequestStatus.Success);
+    expect(store.getState().favorites.favorites).toEqual(favorites);
+
+    mockApi.reset();
+    mockApi.onGet(APIRoute.Favorite).reply(500, {message: 'Favorites unavailable'});
+    await store.dispatch(fetchFavoritesAction());
+
+    expect(store.getState().favorites.status).toBe(RequestStatus.Error);
+    expect(store.getState().favorites.error).toBe('Favorites unavailable');
+  });
+
+  it('syncs offers, favorites, and offerDetails on toggleFavoriteAction and treats 409/404 as converged', async () => {
+    const target = TEST_OFFER_PREVIEWS[0];
+    const addedOffer = {...target, isFavorite: true};
+    const removedOffer = {...target, isFavorite: false};
+
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/1`).reply(201, addedOffer);
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/0`).reply(200, removedOffer);
+
+    const store = createAppStore(undefined, api);
+    store.dispatch(setOffers([target]));
+    store.dispatch(setOfferDetails({offer: TEST_OFFERS[0], nearby: [target], reviews: []}));
+
+    await store.dispatch(toggleFavoriteAction({offerId: target.id, isFavorite: true}));
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(true);
+    expect(store.getState().favorites.favorites).toEqual([addedOffer]);
+    expect(store.getState().offerDetails.offer?.isFavorite).toBe(true);
+    expect(store.getState().offerDetails.nearby[0]?.isFavorite).toBe(true);
+
+    await store.dispatch(toggleFavoriteAction({offerId: target.id, isFavorite: false}));
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(false);
+    expect(store.getState().favorites.favorites).toEqual([]);
+    expect(store.getState().offerDetails.offer?.isFavorite).toBe(false);
+
+    mockApi.reset();
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/1`).reply(409);
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/0`).reply(404);
+
+    const addConflict = await store.dispatch(
+      toggleFavoriteAction({offerId: target.id, isFavorite: true}),
+    );
+    expect(toggleFavoriteAction.fulfilled.match(addConflict)).toBe(true);
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(true);
+
+    const removeMissing = await store.dispatch(
+      toggleFavoriteAction({offerId: target.id, isFavorite: false}),
+    );
+    expect(toggleFavoriteAction.fulfilled.match(removeMissing)).toBe(true);
+    expect(store.getState().offers.offers[0]?.isFavorite).toBe(false);
+
+    mockApi.reset();
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/1`).reply(500, {message: 'Server failed'});
+    const failed = await store.dispatch(
+      toggleFavoriteAction({offerId: target.id, isFavorite: true}),
+    );
+    expect(toggleFavoriteAction.rejected.match(failed)).toBe(true);
+    if (toggleFavoriteAction.rejected.match(failed)) {
+      expect(failed.payload).toBe('Server failed');
+    }
   });
 });
