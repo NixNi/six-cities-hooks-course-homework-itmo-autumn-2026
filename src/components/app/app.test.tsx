@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {Provider} from 'react-redux';
 import {RouterProvider, createMemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
-import {AppRoute, AuthorizationStatus, DEFAULT_CITY} from '../../const';
+import {AppRoute, AuthorizationStatus, DEFAULT_CITY, RequestStatus} from '../../const';
 import {MOCK_OFFER_PREVIEWS, MOCK_OFFERS} from '../../mocks/offers';
 import {MOCK_REVIEWS} from '../../mocks/reviews';
 import {MOCK_USER} from '../../mocks/user';
@@ -18,6 +18,8 @@ function renderRoute(
     offers: {
       city: DEFAULT_CITY,
       offers: MOCK_OFFER_PREVIEWS,
+      status: RequestStatus.Success,
+      error: null,
     },
   });
   const router = createMemoryRouter(

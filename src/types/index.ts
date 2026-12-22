@@ -1,4 +1,5 @@
 export type {
+  AuthCredentials,
   AuthInfo,
   City,
   Host,
@@ -7,4 +8,5 @@ export type {
   OfferPreview,
   OfferType,
   Review,
+  ReviewPayload,
 } from './offer';

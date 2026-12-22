@@ -2,7 +2,7 @@ import {act, fireEvent, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {DEFAULT_CITY, MEDIA_QUERIES, VARIANT_CONFIG} from '../../const';
+import {DEFAULT_CITY, MEDIA_QUERIES, RequestStatus, VARIANT_CONFIG} from '../../const';
 import type {CityName} from '../../const';
 import {MOCK_OFFER_PREVIEWS} from '../../mocks/offers';
 import {createAppStore} from '../../store';
@@ -15,6 +15,8 @@ function renderMainPage(city: CityName = DEFAULT_CITY, initialEntries: string[] 
     offers: {
       city,
       offers: MOCK_OFFER_PREVIEWS,
+      status: RequestStatus.Success,
+      error: null,
     },
   });
 

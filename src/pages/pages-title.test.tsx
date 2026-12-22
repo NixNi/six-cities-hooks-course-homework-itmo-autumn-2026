@@ -2,6 +2,7 @@ import {render} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
+import {RequestStatus} from '../const';
 import {MOCK_OFFER_PREVIEWS} from '../mocks/offers';
 import {createAppStore} from '../store';
 import FavoritesPage from './favorites-page/favorites-page';
@@ -12,7 +13,12 @@ import NotFoundPage from './not-found-page/not-found-page';
 describe('M4: Page <title> hoisting', () => {
   it('sets city title on MainPage', () => {
     const store = createAppStore({
-      offers: {city: 'Amsterdam', offers: MOCK_OFFER_PREVIEWS},
+      offers: {
+        city: 'Amsterdam',
+        offers: MOCK_OFFER_PREVIEWS,
+        status: RequestStatus.Success,
+        error: null,
+      },
     });
 
     render(
