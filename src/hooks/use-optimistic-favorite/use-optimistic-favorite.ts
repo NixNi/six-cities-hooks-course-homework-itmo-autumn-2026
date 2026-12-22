@@ -20,11 +20,8 @@ interface OptimisticOverride {
 }
 
 function getErrorMessage(error: unknown): string {
-  if (typeof error === 'string' && error.trim().length > 0) {
-    return error;
-  }
-  return error instanceof Error && error.message.trim().length > 0
-    ? error.message
+  return typeof error === 'string' && error.trim().length > 0
+    ? error
     : 'Could not update favorites. Please try again.';
 }
 

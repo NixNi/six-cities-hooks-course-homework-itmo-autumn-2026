@@ -1,8 +1,10 @@
-import {render} from '@testing-library/react';
+import {render, waitFor} from '@testing-library/react';
+import axios from 'axios';
+import MockAdapter from 'axios-mock-adapter';
 import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import {describe, expect, it} from 'vitest';
-import {RequestStatus} from '../const';
+import {APIRoute, RequestStatus} from '../const';
 import {createAppStore} from '../store';
 import {TEST_OFFER_PREVIEWS} from '../test-utils/fixtures';
 import FavoritesPage from './favorites-page/favorites-page';
@@ -32,16 +34,13 @@ describe('M4: Page <title> hoisting', () => {
     expect(document.title).toBe('Six Cities - Amsterdam');
   });
 
-  it('sets favorites count title on FavoritesPage', () => {
+  it('sets favorites count title on FavoritesPage', async () => {
     const favorites = TEST_OFFER_PREVIEWS.filter((offer) => offer.isFavorite);
-    const store = createAppStore({
-      offers: {
-        city: 'Paris',
-        offers: TEST_OFFER_PREVIEWS,
-        status: RequestStatus.Success,
-        error: null,
-      },
-    });
+    const api = axios.create();
+    const mockApi = new MockAdapter(api);
+    mockApi.onGet(APIRoute.Favorite).reply(200, favorites);
+
+    const store = createAppStore(undefined, api);
 
     render(
       <Provider store={store}>
@@ -51,7 +50,9 @@ describe('M4: Page <title> hoisting', () => {
       </Provider>,
     );
 
-    expect(document.title).toBe(`Six Cities - Favorites (${String(favorites.length)})`);
+    await waitFor(() => {
+      expect(document.title).toBe(`Six Cities - Favorites (${String(favorites.length)})`);
+    });
   });
 
   it('sets login title on LoginPage', () => {

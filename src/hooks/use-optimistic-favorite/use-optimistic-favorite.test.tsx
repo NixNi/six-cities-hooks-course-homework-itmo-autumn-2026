@@ -191,6 +191,13 @@ describe('Hook: useOptimisticFavorite', () => {
     expect(result.current.isFavorite).toBe(false);
     expect(store.getState().favorites.toastError).toBe('Server failed');
     expect(store.getState().favorites.favorites).toHaveLength(0);
+
+    act(() => {
+      result.current.clearError();
+    });
+
+    expect(result.current.error).toBeNull();
+    expect(store.getState().favorites.toastError).toBeNull();
   });
 
   it('does not roll back on 409 when adding or 404 when removing', async () => {
@@ -298,5 +305,24 @@ describe('Hook: useOptimisticFavorite', () => {
     expect(result.current.isFavorite).toBe(true);
     expect(store.getState().offers.offers[0]?.isFavorite).toBe(true);
     expect(store.getState().favorites.favorites).toHaveLength(1);
+  });
+
+  it('uses fallback message when server fails without response body', async () => {
+    const target = TEST_OFFER_PREVIEWS[0];
+    mockApi.onPost(`${APIRoute.Favorite}/${target.id}/1`).reply(500);
+
+    const store = createAuthStore(api, false);
+    const {result} = renderHook(() => useConnectedFavorite(target.id), {
+      wrapper: createWrapper(store),
+    });
+
+    act(() => {
+      result.current.toggleFavorite();
+    });
+
+    await waitFor(() => {
+      expect(result.current.error).toBeTruthy();
+    });
+    expect(result.current.isFavorite).toBe(false);
   });
 });
