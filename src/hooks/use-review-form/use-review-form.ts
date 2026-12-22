@@ -40,12 +40,12 @@ export interface UseReviewFormResult {
   reset: () => void;
 }
 
-const INITIAL_DRAFT: ReviewDraft = {
+export const INITIAL_DRAFT: ReviewDraft = {
   rating: 0,
   comment: '',
 };
 
-function isReviewDraft(value: unknown): value is ReviewDraft {
+export function isReviewDraft(value: unknown): value is ReviewDraft {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -61,7 +61,7 @@ function isReviewDraft(value: unknown): value is ReviewDraft {
   );
 }
 
-function defaultSubmitReview(): Promise<void> {
+export function defaultSubmitReview(): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, MOCK_REVIEW_SUBMIT_DELAY_MS);
   });
