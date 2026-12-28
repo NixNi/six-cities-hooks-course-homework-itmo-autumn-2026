@@ -8,7 +8,10 @@ function subscribe(onStoreChange: () => void): () => void {
   window.addEventListener('online', onStoreChange);
   window.addEventListener('offline', onStoreChange);
 
-  return () => undefined;
+  return () => {
+    window.removeEventListener('online', onStoreChange);
+    window.removeEventListener('offline', onStoreChange);
+  };
 }
 
 function getSnapshot(): boolean {
