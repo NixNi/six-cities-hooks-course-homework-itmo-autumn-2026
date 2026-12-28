@@ -1,4 +1,6 @@
 import {act, renderHook} from '@testing-library/react';
+import {createElement} from 'react';
+import {renderToString} from 'react-dom/server';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {useOnlineStatus} from './use-online-status';
 
@@ -43,5 +45,13 @@ describe('Hook: useOnlineStatus', () => {
     expect(removedEvents).toContain('online');
     expect(removedEvents).toContain('offline');
     removeSpy.mockRestore();
+  });
+
+  it('returns true on server snapshot during SSR', () => {
+    function ServerProbe() {
+      return createElement('span', null, String(useOnlineStatus()));
+    }
+
+    expect(renderToString(createElement(ServerProbe))).toContain('true');
   });
 });

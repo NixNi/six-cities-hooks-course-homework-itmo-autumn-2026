@@ -4,6 +4,7 @@ import {AppRoute} from '../../const';
 import {logoutAction} from '../../store/api-actions';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {selectFavoritesCount, selectUser} from '../../store/selectors';
+import OfflineBar from '../offline-bar/offline-bar';
 import ToastError from '../toast-error/toast-error';
 
 interface HeaderProps {
@@ -22,6 +23,7 @@ function Header({isLoginPage = false}: HeaderProps) {
 
   return (
     <>
+      <OfflineBar />
       <header className="header">
         <div className="container header__inner">
           <Link className="logo" to={AppRoute.Main} aria-label="Six Cities - go to main page">

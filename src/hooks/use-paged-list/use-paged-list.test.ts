@@ -34,6 +34,19 @@ class MockIntersectionObserver {
   thresholds = [];
 }
 
+function createFakeObserver(): IntersectionObserver {
+  return {
+    observe: observeMock,
+    unobserve: vi.fn(),
+    disconnect: disconnectMock,
+    takeRecords: () => [],
+    root: null,
+    rootMargin: '',
+    scrollMargin: '',
+    thresholds: [],
+  };
+}
+
 describe('Hook: usePagedList', () => {
   beforeEach(() => {
     clearPagedListCache();
@@ -68,10 +81,19 @@ describe('Hook: usePagedList', () => {
     expect(observeMock).toHaveBeenCalledWith(sentinel);
 
     act(() => {
+      const nonIntersecting: Partial<IntersectionObserverEntry> = {isIntersecting: false};
+      lastObserverCallback?.(
+        [nonIntersecting as IntersectionObserverEntry],
+        createFakeObserver(),
+      );
+    });
+    expect(result.current.pageCount).toBe(1);
+
+    act(() => {
       const fakeEntry: Partial<IntersectionObserverEntry> = {isIntersecting: true};
       lastObserverCallback?.(
         [fakeEntry as IntersectionObserverEntry],
-        new MockIntersectionObserver(() => undefined),
+        createFakeObserver(),
       );
     });
 

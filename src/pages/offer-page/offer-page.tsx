@@ -1,4 +1,4 @@
-import {ViewTransition} from 'react';
+import {ViewTransition, useEffect, useRef} from 'react';
 import {useParams} from 'react-router';
 import FavoriteButton from '../../components/favorite-button/favorite-button';
 import Footer from '../../components/footer/footer';
@@ -12,6 +12,7 @@ import ServerError from '../../components/server-error/server-error';
 import Spinner from '../../components/spinner/spinner';
 import {AuthorizationStatus, MAX_OFFER_IMAGES, PAGE_TITLE_PREFIX} from '../../const';
 import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import {useOnlineStatus} from '../../hooks/use-online-status/use-online-status';
 import type {ReviewSubmission} from '../../hooks/use-review-form/use-review-form';
 import {postReviewAction} from '../../store/api-actions';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
@@ -41,6 +42,15 @@ function OfferPage() {
   const dispatch = useAppDispatch();
   const authorizationStatus = useAppSelector(selectAuthorizationStatus);
   const {status, offer, nearby, reviews, error, retry} = useOfferLoader(id);
+  const isOnline = useOnlineStatus();
+  const wasOfflineRef = useRef(!isOnline);
+
+  useEffect(() => {
+    if (isOnline && wasOfflineRef.current && status === 'error') {
+      retry();
+    }
+    wasOfflineRef.current = !isOnline;
+  }, [isOnline, status, retry]);
 
   if (status === 'not-found') {
     return <NotFoundPage />;

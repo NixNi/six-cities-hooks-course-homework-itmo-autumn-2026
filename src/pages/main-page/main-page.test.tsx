@@ -163,4 +163,31 @@ describe('Page: MainPage', () => {
     expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
     expect(screen.getByRole('region', {name: 'Map'})).toBeInTheDocument();
   });
+
+  it('paginates offers by variant pageSize when more offers are available (H7)', () => {
+    const manyParisOffers = Array.from({length: 7}, (_unused, index) => ({
+      ...MOCK_OFFER_PREVIEWS[0],
+      id: `paris-${String(index + 1)}`,
+      title: `Paris Offer ${String(index + 1)}`,
+    }));
+    const store = createAppStore({
+      offers: {
+        city: 'Paris',
+        offers: manyParisOffers,
+        status: RequestStatus.Success,
+        error: null,
+      },
+    });
+
+    const {container} = render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/']}>
+          <MainPage />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(container.querySelectorAll('.place-card')).toHaveLength(VARIANT_CONFIG.pageSize);
+    expect(container.querySelector('.places__sentinel')).toBeInTheDocument();
+  });
 });
