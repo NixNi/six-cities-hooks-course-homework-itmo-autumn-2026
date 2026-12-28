@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {startTransition, useCallback, useEffect, useOptimistic, useRef, useState} from 'react';
 import {useNavigate} from 'react-router';
 import {AppRoute, AuthorizationStatus} from '../../const';
 import {toggleFavoriteAction} from '../../store/api-actions';
@@ -14,11 +14,6 @@ export interface UseOptimisticFavoriteResult {
   clearError: () => void;
 }
 
-interface OptimisticOverride {
-  base: boolean;
-  value: boolean;
-}
-
 function getErrorMessage(error: unknown): string {
   return typeof error === 'string' && error.trim().length > 0
     ? error
@@ -32,22 +27,20 @@ export function useOptimisticFavorite(
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const authorizationStatus = useAppSelector(selectAuthorizationStatus);
-  const [optimisticState, setOptimisticState] = useState<OptimisticOverride | null>(null);
+  const [optimisticFavorite, setOptimisticFavorite] = useOptimistic(isFavorite);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const inFlightRef = useRef(false);
   const desiredRef = useRef<boolean | null>(null);
   const currentValueRef = useRef(isFavorite);
+  const queuePromiseRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     if (!inFlightRef.current) {
       currentValueRef.current = isFavorite;
     }
   }, [isFavorite]);
-
-  const displayedFavorite =
-    optimisticState?.base === isFavorite ? optimisticState.value : isFavorite;
 
   const clearError = useCallback(() => {
     setError(null);
@@ -65,44 +58,49 @@ export function useOptimisticFavorite(
 
     setError(null);
     desiredRef.current = nextValue;
-    setOptimisticState({base: isFavorite, value: nextValue});
 
-    if (inFlightRef.current) {
-      return;
+    if (!inFlightRef.current) {
+      inFlightRef.current = true;
+      setIsPending(true);
+
+      const processQueue = async (): Promise<void> => {
+        try {
+          while (desiredRef.current !== null) {
+            const target = desiredRef.current;
+            await dispatch(toggleFavoriteAction({offerId, isFavorite: target})).unwrap();
+            currentValueRef.current = target;
+
+            if (desiredRef.current === target) {
+              desiredRef.current = null;
+            }
+          }
+        } catch (caughtError) {
+          const message = getErrorMessage(caughtError);
+          desiredRef.current = null;
+          setError(message);
+          dispatch(setFavoriteError(message));
+        } finally {
+          inFlightRef.current = false;
+          queuePromiseRef.current = null;
+          setIsPending(false);
+        }
+      };
+
+      queuePromiseRef.current = processQueue();
     }
 
-    inFlightRef.current = true;
-    setIsPending(true);
+    const activeQueue = queuePromiseRef.current;
 
-    const processQueue = async (): Promise<void> => {
-      try {
-        while (desiredRef.current !== null) {
-          const target = desiredRef.current;
-          await dispatch(toggleFavoriteAction({offerId, isFavorite: target})).unwrap();
-          currentValueRef.current = target;
-
-          if (desiredRef.current === target) {
-            desiredRef.current = null;
-          }
-        }
-        setOptimisticState(null);
-      } catch (caughtError) {
-        const message = getErrorMessage(caughtError);
-        desiredRef.current = null;
-        setOptimisticState(null);
-        setError(message);
-        dispatch(setFavoriteError(message));
-      } finally {
-        inFlightRef.current = false;
-        setIsPending(false);
+    startTransition(async () => {
+      setOptimisticFavorite(nextValue);
+      if (activeQueue) {
+        await activeQueue;
       }
-    };
-
-    void processQueue();
-  }, [authorizationStatus, dispatch, isFavorite, navigate, offerId]);
+    });
+  }, [authorizationStatus, dispatch, navigate, offerId, setOptimisticFavorite]);
 
   return {
-    isFavorite: displayedFavorite,
+    isFavorite: optimisticFavorite,
     isPending,
     error,
     toggleFavorite,
