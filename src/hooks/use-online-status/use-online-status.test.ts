@@ -1,0 +1,35 @@
+import {act, renderHook} from '@testing-library/react';
+import {afterEach, describe, expect, it} from 'vitest';
+import {useOnlineStatus} from './use-online-status';
+
+function setNavigatorOnline(value: boolean) {
+  Object.defineProperty(window.navigator, 'onLine', {
+    value,
+    configurable: true,
+  });
+}
+
+describe('Hook: useOnlineStatus', () => {
+  afterEach(() => {
+    setNavigatorOnline(true);
+  });
+
+  it('returns current navigator.onLine value and reacts to offline/online events', () => {
+    setNavigatorOnline(true);
+    const {result} = renderHook(() => useOnlineStatus());
+
+    expect(result.current).toBe(true);
+
+    act(() => {
+      setNavigatorOnline(false);
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(result.current).toBe(false);
+
+    act(() => {
+      setNavigatorOnline(true);
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(result.current).toBe(true);
+  });
+});
