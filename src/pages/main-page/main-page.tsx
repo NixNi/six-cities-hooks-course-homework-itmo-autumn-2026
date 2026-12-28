@@ -1,4 +1,4 @@
-import {ViewTransition, addTransitionType, startTransition, useState} from 'react';
+import {ViewTransition, addTransitionType, startTransition, useEffect, useRef, useState} from 'react';
 import type {ChangeEvent, KeyboardEvent, MouseEvent} from 'react';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
@@ -19,6 +19,9 @@ import {
 import type {CityName, SortType} from '../../const';
 import {useDebouncedCallback} from '../../hooks/use-debounced-callback/use-debounced-callback';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
+import {useOnlineStatus} from '../../hooks/use-online-status/use-online-status';
+import {usePagedList} from '../../hooks/use-paged-list/use-paged-list';
+import {useScrollRestoration} from '../../hooks/use-scroll-restoration/use-scroll-restoration';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {fetchOffersAction} from '../../store/api-actions';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
@@ -34,31 +37,52 @@ import '../../styles/pages/main.css';
 import {formatPlacesCount} from '../../utils/format';
 import {parseSortType, sortOffers} from '../../utils/sort';
 
+interface MainPageProps {
+  isVisible?: boolean;
+}
+
 const parseSearchQuery = (raw: string | null): string => raw ?? '';
 
-function MainPage() {
+function MainPage({isVisible = true}: MainPageProps) {
   const dispatch = useAppDispatch();
   const activeCity = useAppSelector(selectCity);
   const cityOffers = useAppSelector(selectCityOffers);
   const offersStatus = useAppSelector(selectOffersStatus);
   const offersError = useAppSelector(selectOffersError);
+  const isOnline = useOnlineStatus();
+  const wasOfflineRef = useRef(!isOnline);
 
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const isMobile = useMediaQuery(MEDIA_QUERIES.mobile);
 
-  const [sortType, setSortType] = useUrlState(
+  const [urlSortType, setSortType] = useUrlState(
     'sort',
     DEFAULT_SORT_TYPE,
     parseSortType,
     {replace: false},
   );
-  const [urlSearchQuery, setUrlSearchQuery] = useUrlState(
+  const [liveUrlSearchQuery, setUrlSearchQuery] = useUrlState(
     'q',
     '',
     parseSearchQuery,
     {replace: true},
   );
+
+  const [frozenParams, setFrozenParams] = useState<{sort: SortType; query: string}>({
+    sort: urlSortType,
+    query: liveUrlSearchQuery,
+  });
+
+  if (
+    isVisible &&
+    (frozenParams.sort !== urlSortType || frozenParams.query !== liveUrlSearchQuery)
+  ) {
+    setFrozenParams({sort: urlSortType, query: liveUrlSearchQuery});
+  }
+
+  const sortType = isVisible ? urlSortType : frozenParams.sort;
+  const urlSearchQuery = isVisible ? liveUrlSearchQuery : frozenParams.query;
 
   const [searchDraft, setSearchDraft] = useState<{syncedUrl: string; input: string}>({
     syncedUrl: urlSearchQuery,
@@ -76,6 +100,22 @@ function MainPage() {
     ? cityOffers.filter((offer) => offer.title.toLowerCase().includes(normalizedQuery))
     : cityOffers;
   const visibleOffers = sortOffers(filteredOffers, sortType);
+  const resetKey = `${activeCity}|${sortType}|${normalizedQuery}`;
+  const {visibleItems: pagedOffers, hasMore, sentinelRef} = usePagedList(
+    visibleOffers,
+    VARIANT_CONFIG.pageSize,
+    resetKey,
+  );
+
+  useScrollRestoration('main', offersStatus === RequestStatus.Success && pagedOffers.length > 0, isVisible);
+
+  useEffect(() => {
+    if (isOnline && wasOfflineRef.current && offersStatus === RequestStatus.Error) {
+      void dispatch(fetchOffersAction());
+    }
+    wasOfflineRef.current = !isOnline;
+  }, [dispatch, isOnline, offersStatus]);
+
   const isEmpty = cityOffers.length === 0;
   const cityInfo = cityOffers[0]?.city ?? CITY_LOCATIONS[activeCity];
   const showList = !isMobile || mobileView === 'list';
@@ -130,8 +170,12 @@ function MainPage() {
 
   return (
     <div className="page">
-      <title>{`${PAGE_TITLE_PREFIX} - ${activeCity}`}</title>
-      <meta name="description" content={`Places to stay in ${activeCity}`} />
+      {isVisible && (
+        <>
+          <title>{`${PAGE_TITLE_PREFIX} - ${activeCity}`}</title>
+          <meta name="description" content={`Places to stay in ${activeCity}`} />
+        </>
+      )}
 
       <Header />
 
@@ -301,11 +345,20 @@ function MainPage() {
                       </div>
 
                       {visibleOffers.length > 0 ? (
-                        <OfferList
-                          offers={visibleOffers}
-                          activeOfferId={activeOfferId}
-                          onCardHover={setActiveOfferId}
-                        />
+                        <>
+                          <OfferList
+                            offers={pagedOffers}
+                            activeOfferId={activeOfferId}
+                            onCardHover={setActiveOfferId}
+                          />
+                          {hasMore && (
+                            <div
+                              ref={sentinelRef}
+                              className="places__sentinel"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </>
                       ) : (
                         <div className="empty places__empty">
                           <img

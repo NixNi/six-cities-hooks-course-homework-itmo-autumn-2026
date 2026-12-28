@@ -154,4 +154,26 @@ describe('Application routing', () => {
     expect(router.state.location.pathname).toBe(AppRoute.Main);
     expect(screen.getByText('2 places to stay in Paris')).toBeInTheDocument();
   });
+
+  it('preserves MainPage city and search draft when hidden inside Activity (M6)', async () => {
+    const user = userEvent.setup();
+    const targetOffer = TEST_OFFER_PREVIEWS[0];
+    const {router} = renderRoute(AppRoute.Main);
+
+    const searchInput = screen.getByPlaceholderText('Search by title');
+    await user.type(searchInput, 'lux');
+    expect(searchInput).toHaveValue('lux');
+
+    await user.click(screen.getByRole('link', {name: targetOffer.title}));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/offer/${targetOffer.id}`);
+    });
+    expect(document.title).toBe(`Six Cities - ${targetOffer.title}`);
+
+    const logoLinks = screen.getAllByRole('link', {name: 'Six Cities - go to main page'});
+    await user.click(logoLinks[0]);
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(screen.getByPlaceholderText('Search by title')).toHaveValue('lux');
+    expect(document.title).toBe('Six Cities - Paris');
+  });
 });

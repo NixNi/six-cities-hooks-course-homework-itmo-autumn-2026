@@ -163,19 +163,28 @@
 
 ## H7 `usePagedList`, `useScrollRestoration`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/12
 
 **Что сделал:**
+Реализовал два хука для главной страницы: `usePagedList<T>(items, pageSize, resetKey)` с порционным показом по `VARIANT_CONFIG.pageSize` (`4`) и `IntersectionObserver` на элементе `.places__sentinel`, а также `useScrollRestoration(key, isReady, isActive)` с сохранением `window.scrollY` по ключу маршрута. Подключил оба хука в `MainPage`.
 
 **Какой баг поймал (или какую ошибку сделал сначала):**
+В первой реализации:
+1. `usePagedList` не сбрасывал `pageCount` при смене `resetKey`, не кешировал число открытых страниц при размонтировании и не вызывал `observer.disconnect()` в cleanup.
+2. `useScrollRestoration` восстанавливал `window.scrollY` через обычный `useEffect` без проверки `isReady` и `isActive`, а слушатель `scroll` не снимался при размонтировании.
 
 **Как заметил:**
+Написал красные тесты в `use-paged-list.test.ts` (смена `resetKey` vs изменение `items`, `disconnectMock` при размонтировании, восстановление кеша при повторном монтировании) и `use-scroll-restoration.test.ts` (отложенный вызов `window.scrollTo` до `isReady && isActive === true`). Все 3 новых теста упали.
 
-**Красный тест:** <!-- ссылка на коммит, где тест падает -->
+**Красный тест:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/5be1701b023b7b2f6583f87cef006ee2dd9c8ab8
 
-**Как починил и почему именно так:** <!-- ссылка на коммит с исправлением -->
+**Как починил и почему именно так:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/08a8394a554465878eb47b1f69ec18547b70f7d1 — добавил `pageCountCache` (`Map<string, number>`) и сброс `pageCount` на этапе рендера при изменении `resetKey` (без `setState` в эффекте), а также очистку `observer.disconnect()`. В `useScrollRestoration` перенёс восстановление в `useLayoutEffect` с гейтом `isReady && isActive` и добавил cleanup для пассивного слушателя `scroll`.
 
 **Что проверяют тесты (кроме обычного сценария):**
+- Первая страница длиной `VARIANT_CONFIG.pageSize` (`4`), игнор `isIntersecting: false`, подгрузка следующей порции при `isIntersecting: true`.
+- Сброс `pageCount` при смене `resetKey`, сохранение `pageCount` при переключении `isFavorite` в `items`.
+- Восстановление `pageCount` после размонтирования/повторного монтирования и вызов `IntersectionObserver.disconnect()`.
+- Отложенное восстановление скролла строго после `isReady && isActive` и пассивная подписка с удалением слушателя.
 
 ---
 
@@ -243,19 +252,26 @@
 
 ## H11 `useOnlineStatus` + `PERF.md`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/12
 
 **Что сделал:**
+Реализовал хук `useOnlineStatus()` на базе `useSyncExternalStore` с SSR-снимком `getServerSnapshot`, компонент `OfflineBar` (вмонтирован в `Header`) и автоповтор запроса при переходе `offline → online` в `MainPage` и `OfferPage`. Также провёл 3-фазный `<Profiler>` бенчмарк и оформил [PERF.md](PERF.md) с графиком [docs/journal/perf-comparison.svg](docs/journal/perf-comparison.svg).
 
 **Какой баг поймал (или какую ошибку сделал сначала):**
+В первой реализации функция `subscribe` подписывалась на события `window` `'online'` и `'offline'`, но возвращала пустой cleanup `() => undefined`, из-за чего слушатели утекали при каждом размонтировании.
 
 **Как заметил:**
+Написал тест с `vi.spyOn(window, 'removeEventListener')`, который размонтирует хук и проверяет удаление обоих слушателей (`'online'` и `'offline'`). Тест упал.
 
-**Красный тест:** <!-- ссылка на коммит, где тест падает -->
+**Красный тест:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/9cac06be3c74eb1f85a6d34c738381e891e96a91
 
-**Как починил и почему именно так:** <!-- ссылка на коммит с исправлением -->
+**Как починил и почему именно так:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/53e18a4ce82bcb60ed516c380e1a7b2fc6872590 — вернул функцию очистки, вызывающую `window.removeEventListener` для `'online'` и `'offline'`.
 
 **Что проверяют тесты (кроме обычного сценария):**
+- Реактивное переключение `true → false → true` при событиях `offline`/`online`.
+- Удаление обоих слушателей при размонтировании.
+- SSR-совместимость через `renderToString` (`getServerSnapshot`).
+- Отображение/скрытие `OfflineBar` и автоповтор `retry()` / `fetchOffersAction()` после восстановления сети в `OfferPage` и `MainPage`.
 
 ---
 
@@ -352,25 +368,31 @@
 
 ## M6 `<Activity>`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/12
 
 **Что сделал:**
+Добавил `AppLayout` (`src/components/app/app-layout.tsx`) и подключил его в `app-routes.tsx`. Главная страница `MainPage` теперь всегда смонтирована внутри `<Activity mode={isMainRoute ? 'visible' : 'hidden'}>`, а остальные маршруты рендерятся через `<Outlet />`. В `MainPage` добавлены проп `isVisible`, условный рендер `<title>`/`<meta>` (чтобы скрытая страница не перебивала заголовок активного маршрута) и «заморозка» query-параметров `sort`/`q` в `frozenParams`, пока `isVisible === false`.
 
-**Сравнение с моей версией (H7):** <!-- что встроенный API делает за вас, что стало проще, что сложнее, упал ли какой-то тест после замены и почему -->
+**Сравнение с моей версией (H7):**
+Раньше для сохранения состояния главной при уходе на `/offer/:id` требовались внешний кеш `pageCountCache` в `usePagedList` и восстановление скролла через `useScrollRestoration` (и даже они не сохраняли локальный ввод в поле поиска и открытый UI без отдельного стора). `<Activity mode="hidden">` сохраняет всё React-дерево и DOM-состояние (`searchDraft`, `activeOfferId`, открытые страницы пагинации) бесплатно, при этом приостанавливая эффекты скрытого поддерева. Сложнее оказалось изолировать побочные эффекты, которые делятся между маршрутами: `<title>`/`<meta>` и `useSearchParams` реагируют на чужой URL, поэтому понадобились `isVisible` и `frozenParams`.
 
 **Что оставил в итоге и почему:**
+Оставил **оба** механизма: `<Activity>` сохраняет живое состояние `MainPage` при навигации внутри SPA, а `usePagedList` + `useScrollRestoration` продолжают обеспечивать восстановление при полном размонтировании, прямой перезагрузке/навигации и строгую изоляцию между `resetKey`.
 
 ---
 
 ## M7 React Compiler
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/12
 
 **Что сделал:**
+Подключил React Compiler 1.0 в `vite.config.ts` через `@rolldown/plugin-babel` и `reactCompilerPreset()` из `@vitejs/plugin-react` (dev-зависимости `@rolldown/plugin-babel`, `@babel/core`, `babel-plugin-react-compiler`, `@types/babel__core`). Прогнал 3-фазный `<Profiler>` бенчмарк (`Baseline` → `Manual memo` → `React Compiler 1.0`) и записал результаты в [PERF.md](PERF.md). Подтвердил работу компилятора по бандлу (`62` вхождения `react.memo_cache_sentinel`, размер вырос с `453.46 kB` до `473.44 kB`).
 
-**Сравнение с моей версией (H11, ручные memo):** <!-- что встроенный API делает за вас, что стало проще, что сложнее, упал ли какой-то тест после замены и почему -->
+**Сравнение с моей версией (H11, ручные memo):**
+Ручная мемоизация потребовала оборачивать `5` компонентов в `React.memo`, добавлять `useMemo`/`useCallback` и следить, чтобы не мемоизировать лишнее (например, `Rating` и DOM-обработчики `handleSelectListView`). React Compiler сделал мемоизацию на уровне отдельных JSX-поддеревьев и замыканий без единой правки в исходниках компонентов: на `hover` ускорение составило `-55.5%` против baseline (`-21.3%` против ручных `memo`), на `sort` — `-21.4%` по `wallMs`. Из недостатков: `+8.64 kB` gzip в бандле и более высокий оверхед в `jsdom` при полном сбросе кеша (`city switch`). Все тесты прошли без единого изменения.
 
 **Что оставил в итоге и почему:**
+Оставил React Compiler 1.0 (M7) без ручных `memo`/`useMemo`/`useCallback` в `MainPage` и её дочерних компонентах — код проще поддерживать, а на частых сценариях взаимодействия компилятор быстрее ручной мемоизации.
 
 ---
 

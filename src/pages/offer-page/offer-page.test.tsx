@@ -1,4 +1,4 @@
-import {render, screen, waitFor} from '@testing-library/react';
+import {act, render, screen, waitFor} from '@testing-library/react';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import {Provider} from 'react-redux';
@@ -102,5 +102,50 @@ describe('Page: OfferPage', () => {
       expect(screen.getByRole('heading', {name: /404\s*Not Found/})).toBeInTheDocument();
     });
     expect(document.title).toBe('Six Cities - 404');
+  });
+
+  it('retries failed offer request automatically when network reconnects (H11)', async () => {
+    const offer = TEST_OFFERS[0];
+    const api = axios.create();
+    const mockApi = new MockAdapter(api);
+    let attempts = 0;
+
+    mockApi.onGet(`${APIRoute.Offers}/${offer.id}`).reply(() => {
+      attempts += 1;
+      return attempts <= 2 ? [503, {message: 'Offline'}] : [200, offer];
+    });
+    mockApi
+      .onGet(`${APIRoute.Offers}/${offer.id}/nearby`)
+      .reply(200, TEST_OFFER_PREVIEWS.filter((item) => item.id !== offer.id));
+    mockApi.onGet(`${APIRoute.Comments}/${offer.id}`).reply(200, TEST_REVIEWS);
+
+    Object.defineProperty(window.navigator, 'onLine', {value: false, configurable: true});
+
+    const store = createAppStore(undefined, api);
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[`/offer/${offer.id}`]}>
+          <Routes>
+            <Route path={AppRoute.Offer} element={<OfferPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('Offline');
+      },
+      {timeout: 2500},
+    );
+
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', {value: true, configurable: true});
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: offer.title})).toBeInTheDocument();
+    });
   });
 });
