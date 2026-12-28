@@ -31,4 +31,28 @@ describe('Hook: useScrollRestoration', () => {
 
     expect(scrollToSpy).toHaveBeenCalledWith(0, 420);
   });
+
+  it('waits until both isReady and isActive are true before restoring scroll', () => {
+    const first = renderHook(() => {
+      useScrollRestoration('main', true, true);
+    });
+    Object.defineProperty(window, 'scrollY', {value: 640, writable: true, configurable: true});
+    window.dispatchEvent(new Event('scroll'));
+    first.unmount();
+
+    const {rerender} = renderHook(
+      ({isReady, isActive}: {isReady: boolean; isActive: boolean}) => {
+        useScrollRestoration('main', isReady, isActive);
+      },
+      {initialProps: {isReady: false, isActive: true}},
+    );
+
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    rerender({isReady: true, isActive: false});
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    rerender({isReady: true, isActive: true});
+    expect(scrollToSpy).toHaveBeenCalledWith(0, 640);
+  });
 });

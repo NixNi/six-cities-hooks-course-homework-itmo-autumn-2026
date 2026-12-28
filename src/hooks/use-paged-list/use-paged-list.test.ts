@@ -78,4 +78,53 @@ describe('Hook: usePagedList', () => {
     expect(result.current.pageCount).toBe(2);
     expect(result.current.visibleItems).toHaveLength(VARIANT_CONFIG.pageSize * 2);
   });
+
+  it('resets pageCount when resetKey changes, but keeps it when only items change', () => {
+    const items = makeItems(10);
+    const {result, rerender} = renderHook(
+      ({list, resetKey}: {list: Item[]; resetKey: string}) =>
+        usePagedList(list, VARIANT_CONFIG.pageSize, resetKey),
+      {initialProps: {list: items, resetKey: 'Paris|popular|'}},
+    );
+
+    act(() => {
+      result.current.loadMore();
+    });
+    expect(result.current.pageCount).toBe(2);
+
+    const toggledItems = items.map((item, idx) =>
+      idx === 0 ? {...item, isFavorite: true} : item,
+    );
+    rerender({list: toggledItems, resetKey: 'Paris|popular|'});
+    expect(result.current.pageCount).toBe(2);
+
+    rerender({list: toggledItems, resetKey: 'Amsterdam|popular|'});
+    expect(result.current.pageCount).toBe(1);
+    expect(result.current.visibleItems).toHaveLength(VARIANT_CONFIG.pageSize);
+  });
+
+  it('restores pageCount on remount with the same resetKey and disconnects observer on unmount', () => {
+    const items = makeItems(12);
+    const sentinel = document.createElement('div');
+    const {result, unmount} = renderHook(() =>
+      usePagedList(items, VARIANT_CONFIG.pageSize, 'Paris|price-asc|'),
+    );
+
+    act(() => {
+      result.current.sentinelRef(sentinel);
+      result.current.loadMore();
+      result.current.loadMore();
+    });
+    expect(result.current.pageCount).toBe(3);
+
+    unmount();
+    expect(disconnectMock).toHaveBeenCalled();
+
+    const remounted = renderHook(() =>
+      usePagedList(items, VARIANT_CONFIG.pageSize, 'Paris|price-asc|'),
+    );
+    expect(remounted.result.current.pageCount).toBe(3);
+    expect(remounted.result.current.visibleItems).toHaveLength(12);
+    expect(remounted.result.current.hasMore).toBe(false);
+  });
 });
