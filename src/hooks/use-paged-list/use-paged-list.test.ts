@@ -112,6 +112,8 @@ describe('Hook: usePagedList', () => {
 
     act(() => {
       result.current.sentinelRef(sentinel);
+    });
+    act(() => {
       result.current.loadMore();
       result.current.loadMore();
     });

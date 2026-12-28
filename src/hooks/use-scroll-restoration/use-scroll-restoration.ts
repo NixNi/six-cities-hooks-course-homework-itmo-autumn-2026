@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useLayoutEffect} from 'react';
 
 const scrollPositions = new Map<string, number>();
 
@@ -8,10 +8,14 @@ export function clearScrollPositions(): void {
 
 export function useScrollRestoration(
   key: string,
-  _isReady = true,
-  _isActive = true,
+  isReady = true,
+  isActive = true,
 ): void {
   useEffect(() => {
+    if (!isActive) {
+      return undefined;
+    }
+
     const handleScroll = () => {
       scrollPositions.set(key, window.scrollY);
     };
@@ -21,12 +25,16 @@ export function useScrollRestoration(
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [key]);
+  }, [key, isActive]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!isActive || !isReady) {
+      return;
+    }
+
     const savedY = scrollPositions.get(key);
     if (savedY !== undefined) {
       window.scrollTo(0, savedY);
     }
-  }, [key]);
+  }, [key, isReady, isActive]);
 }

@@ -9,8 +9,15 @@ export interface UsePagedListResult<T> {
   loadMore: () => void;
 }
 
+interface PagedListState {
+  resetKey: string;
+  count: number;
+}
+
+const pageCountCache = new Map<string, number>();
+
 export function clearPagedListCache(): void {
-  // Initial naive version does not cache pageCount across mounts.
+  pageCountCache.clear();
 }
 
 export function usePagedList<T>(
@@ -20,20 +27,33 @@ export function usePagedList<T>(
 ): UsePagedListResult<T> {
   const safePageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(items.length / safePageSize));
-  const [pageCount, setPageCount] = useState(1);
+  const [state, setState] = useState<PagedListState>(() => ({
+    resetKey,
+    count: pageCountCache.get(resetKey) ?? 1,
+  }));
   const [sentinelNode, setSentinelNode] = useState<HTMLElement | null>(null);
 
-  const clampedPageCount = resetKey.length >= 0 ? Math.min(pageCount, totalPages) : 1;
-  const hasMore = clampedPageCount < totalPages;
-  const visibleItems = items.slice(0, clampedPageCount * safePageSize);
+  const rawPageCount = state.resetKey === resetKey ? state.count : 1;
+  const pageCount = Math.min(rawPageCount, totalPages);
+  const hasMore = pageCount < totalPages;
+  const visibleItems = items.slice(0, pageCount * safePageSize);
 
   const loadMore = useCallback(() => {
-    setPageCount((prev) => Math.min(prev + 1, totalPages));
-  }, [totalPages]);
+    setState((prev) => {
+      const currentCount = prev.resetKey === resetKey ? prev.count : 1;
+      const nextCount = Math.min(currentCount + 1, totalPages);
+      pageCountCache.set(resetKey, nextCount);
+      return {resetKey, count: nextCount};
+    });
+  }, [resetKey, totalPages]);
 
   const sentinelRef = useCallback((node: HTMLElement | null) => {
     setSentinelNode(node);
   }, []);
+
+  useEffect(() => {
+    pageCountCache.set(resetKey, pageCount);
+  }, [resetKey, pageCount]);
 
   useEffect(() => {
     if (!sentinelNode || !hasMore || typeof IntersectionObserver === 'undefined') {
@@ -48,12 +68,14 @@ export function usePagedList<T>(
 
     observer.observe(sentinelNode);
 
-    return undefined;
+    return () => {
+      observer.disconnect();
+    };
   }, [sentinelNode, hasMore, loadMore]);
 
   return {
     visibleItems,
-    pageCount: clampedPageCount,
+    pageCount,
     hasMore,
     sentinelRef,
     loadMore,
