@@ -513,8 +513,11 @@ function OffersList({ offers, sortType }: Props) {
 в) Чем это отличается от вашего `useOfferLoader`, который запускает загрузку в эффекте?
 
 **Мой ответ:**
+а) Пользователь остаётся на странице `/offer/1` и видит индикатор загрузки (если он показан через `useNavigation().state === 'loading'`), а не пустой экран. Зависит это от того, был ли маршрут уже смонтирован (при переходе между предложениями старые данные сохраняются до завершения `loader`, а при первом открытии по прямой ссылке показывается `HydrateFallback`).
+б) React Router прервёт `request.signal` для `/offer/2`, слушатель `request.signal.addEventListener('abort', ...)` вызовет `promise.abort()` на всех запущенных thunk-ах (`fetchOfferAction`, `fetchNearbyOffersAction`, `fetchOfferReviewsAction`), и результат `/offer/2` будет проигнорирован (гонка состояний исключена).
+в) `useOfferLoader` (H2) запускает загрузку **после** рендера компонента (в `useEffect`), поэтому сначала отрисовывается пустая страница/спиннер (waterfall), а отмену, гонки, `404`/ошибки и повтор приходится полностью писать вручную внутри хука. `loader` стартует **до** рендера, встроенно управляет `AbortSignal`, ошибками (`errorElement`), состоянием перехода (`useNavigation`) и ревалидацией (`useRevalidator`).
 
-**Проверка:**
+**Проверка:** Подтверждено реализацией M8 в `src/pages/offer-page/offer-loader.ts`, `offer-error-boundary.tsx` и тестами в `src/pages/offer-page/offer-page.test.tsx`: при переходе `/offer/1 → /offer/2` заголовок `/offer/1` остаётся на экране вместе с индикатором `Loading offer...`, а уход во время загрузки абортит все 3 `AbortSignal`.
 
 ---
 
