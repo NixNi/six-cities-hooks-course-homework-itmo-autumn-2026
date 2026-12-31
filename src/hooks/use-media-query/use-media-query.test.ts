@@ -1,4 +1,6 @@
 import {act, renderHook} from '@testing-library/react';
+import {createElement} from 'react';
+import {renderToString} from 'react-dom/server';
 import {afterEach, describe, expect, it} from 'vitest';
 import {MEDIA_QUERIES} from '../../const';
 import {setupMatchMediaMock} from '../../test-utils/mock-match-media';
@@ -81,5 +83,13 @@ describe('Hook: useMediaQuery', () => {
     unmount();
     expect(controller.removeSpy).toHaveBeenCalledWith(tabletQuery);
     expect(controller.getListenerCount(tabletQuery)).toBe(0);
+  });
+
+  it('returns false on server snapshot during SSR', () => {
+    function ServerProbe() {
+      return createElement('span', null, String(useMediaQuery(MEDIA_QUERIES.mobile)));
+    }
+
+    expect(renderToString(createElement(ServerProbe))).toContain('false');
   });
 });

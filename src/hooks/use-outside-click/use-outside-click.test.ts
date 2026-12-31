@@ -87,4 +87,16 @@ describe('Hook: useOutsideClick', () => {
     expect(firstHandler).not.toHaveBeenCalled();
     expect(secondHandler).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores mousedown safely when ref.current is null', () => {
+    const handler = vi.fn();
+    const ref = {current: null};
+
+    renderHook(() => {
+      useOutsideClick(ref, handler, true);
+    });
+
+    fireEvent.mouseDown(document.body);
+    expect(handler).not.toHaveBeenCalled();
+  });
 });
