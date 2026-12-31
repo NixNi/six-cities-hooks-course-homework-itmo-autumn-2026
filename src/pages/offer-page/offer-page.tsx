@@ -1,5 +1,5 @@
-import {ViewTransition, useEffect, useRef} from 'react';
-import {useParams} from 'react-router';
+import {ViewTransition, useEffect} from 'react';
+import {useLoaderData, useNavigation} from 'react-router';
 import FavoriteButton from '../../components/favorite-button/favorite-button';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
@@ -8,19 +8,17 @@ import OffersMap from '../../components/offers-map/offers-map';
 import Rating from '../../components/rating/rating';
 import ReviewForm from '../../components/review-form/review-form';
 import ReviewList from '../../components/review-list/review-list';
-import ServerError from '../../components/server-error/server-error';
 import Spinner from '../../components/spinner/spinner';
 import {AuthorizationStatus, MAX_OFFER_IMAGES, PAGE_TITLE_PREFIX} from '../../const';
-import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
-import {useOnlineStatus} from '../../hooks/use-online-status/use-online-status';
+import {useRecentlyViewed} from '../../hooks/use-recently-viewed/use-recently-viewed';
 import type {ReviewSubmission} from '../../hooks/use-review-form/use-review-form';
 import {postReviewAction} from '../../store/api-actions';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
-import {selectAuthorizationStatus} from '../../store/selectors';
+import {selectAuthorizationStatus, selectOfferDetails} from '../../store/selectors';
 import '../../styles/pages/offer.css';
 import type {Offer, OfferPreview} from '../../types';
 import {formatBedrooms, formatMaxAdults, formatOfferType} from '../../utils/format';
-import NotFoundPage from '../not-found-page/not-found-page';
+import type {OfferLoaderData} from './offer-loader';
 
 function toOfferPreview(offer: Offer): OfferPreview {
   return {
@@ -38,59 +36,22 @@ function toOfferPreview(offer: Offer): OfferPreview {
 }
 
 function OfferPage() {
-  const {id} = useParams();
+  const loaderData = useLoaderData<OfferLoaderData>();
+  const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const authorizationStatus = useAppSelector(selectAuthorizationStatus);
-  const {status, offer, nearby, reviews, error, retry} = useOfferLoader(id);
-  const isOnline = useOnlineStatus();
-  const wasOfflineRef = useRef(!isOnline);
+  const offerDetails = useAppSelector(selectOfferDetails);
+  const {addRecent} = useRecentlyViewed();
+
+  const isSyncedWithStore = offerDetails.offer?.id === loaderData.offer.id;
+  const offer = isSyncedWithStore && offerDetails.offer ? offerDetails.offer : loaderData.offer;
+  const nearby = isSyncedWithStore ? offerDetails.nearby : loaderData.nearby;
+  const reviews = isSyncedWithStore ? offerDetails.reviews : loaderData.reviews;
+  const isNavigating = navigation.state === 'loading';
 
   useEffect(() => {
-    if (isOnline && wasOfflineRef.current && status === 'error') {
-      retry();
-    }
-    wasOfflineRef.current = !isOnline;
-  }, [isOnline, status, retry]);
-
-  if (status === 'not-found') {
-    return <NotFoundPage />;
-  }
-
-  if (status === 'loading' || status === 'idle') {
-    return (
-      <div className="page">
-        <title>{`${PAGE_TITLE_PREFIX} - Loading offer`}</title>
-        <Header />
-        <main className="page__main">
-          <div className="container">
-            <Spinner text="Loading offer..." />
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
-  if (status === 'error' || !offer) {
-    return (
-      <div className="page">
-        <title>{`${PAGE_TITLE_PREFIX} - Error`}</title>
-        <Header />
-        <main className="page__main">
-          <div className="container">
-            <ServerError
-              message={
-                error ??
-                'We could not load the data. Check your connection and try again in a minute.'
-              }
-              onRetry={retry}
-            />
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+    addRecent(toOfferPreview(offer));
+  }, [addRecent, offer]);
 
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES);
   const mapOffers = [...nearby, toOfferPreview(offer)];
@@ -123,6 +84,12 @@ function OfferPage() {
         }}
       >
         <main className="page__main offer">
+          {isNavigating && (
+            <div className="container" aria-live="polite">
+              <Spinner text="Loading offer..." />
+            </div>
+          )}
+
           <div className="container">
             <ul className="gallery" aria-label="Photos">
               {galleryImages.map((imageUrl) => (

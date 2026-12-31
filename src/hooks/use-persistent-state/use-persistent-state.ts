@@ -95,6 +95,27 @@ export function usePersistentState<T>(
   }, [key]);
 
   useEffect(() => {
+    const syncFromStorage = () => {
+      let raw: string | null = null;
+      try {
+        raw = window.localStorage.getItem(key);
+      } catch {
+        return;
+      }
+
+      setStoredEntry((prevEntry) => {
+        const nextValue = parseStoredValue(raw, initialValueRef.current, validateRef.current);
+        if (
+          prevEntry.key === key &&
+          JSON.stringify(prevEntry.value) === JSON.stringify(nextValue)
+        ) {
+          return prevEntry;
+        }
+
+        return {key, value: nextValue};
+      });
+    };
+
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== key) {
         return;
@@ -116,6 +137,7 @@ export function usePersistentState<T>(
     };
 
     window.addEventListener('storage', handleStorage);
+    syncFromStorage();
 
     return () => {
       window.removeEventListener('storage', handleStorage);

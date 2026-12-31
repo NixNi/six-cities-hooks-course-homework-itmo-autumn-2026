@@ -2,6 +2,7 @@ import {ViewTransition, addTransitionType, startTransition, useEffect, useRef, u
 import type {ChangeEvent, KeyboardEvent, MouseEvent} from 'react';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
+import OfferCard from '../../components/offer-card/offer-card';
 import OfferList from '../../components/offer-list/offer-list';
 import OffersMap from '../../components/offers-map/offers-map';
 import ServerError from '../../components/server-error/server-error';
@@ -21,6 +22,7 @@ import {useDebouncedCallback} from '../../hooks/use-debounced-callback/use-debou
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
 import {useOnlineStatus} from '../../hooks/use-online-status/use-online-status';
 import {usePagedList} from '../../hooks/use-paged-list/use-paged-list';
+import {useRecentlyViewed} from '../../hooks/use-recently-viewed/use-recently-viewed';
 import {useScrollRestoration} from '../../hooks/use-scroll-restoration/use-scroll-restoration';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {fetchOffersAction} from '../../store/api-actions';
@@ -51,6 +53,7 @@ function MainPage({isVisible = true}: MainPageProps) {
   const offersError = useAppSelector(selectOffersError);
   const isOnline = useOnlineStatus();
   const wasOfflineRef = useRef(!isOnline);
+  const {recentItems} = useRecentlyViewed();
 
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
@@ -373,6 +376,19 @@ function MainPage({isVisible = true}: MainPageProps) {
                             Nothing matched &ldquo;{urlSearchQuery.trim()}&rdquo; in {activeCity}.
                           </p>
                         </div>
+                      )}
+
+                      {recentItems.length > 0 && (
+                        <section className="recent" aria-labelledby="recent-title">
+                          <h2 className="recent__title" id="recent-title">
+                            Recently viewed
+                          </h2>
+                          <div className="recent__list">
+                            {recentItems.map((offer) => (
+                              <OfferCard key={offer.id} offer={offer} />
+                            ))}
+                          </div>
+                        </section>
                       )}
                     </section>
                   )}

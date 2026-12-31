@@ -91,9 +91,10 @@ export function useRecentlyViewed(
     recentItemsRef.current = recentItems;
   }, [recentItems]);
 
+  const limit = Math.max(0, maxCount);
+
   const addRecent = useCallback(
     (offer: OfferPreview) => {
-      const limit = Math.max(0, maxCount);
       const next = [offer, ...recentItemsRef.current.filter((item) => item.id !== offer.id)].slice(
         0,
         limit,
@@ -102,7 +103,7 @@ export function useRecentlyViewed(
       setRecentItems(next);
       notifyStorageSync(JSON.stringify(next));
     },
-    [maxCount, setRecentItems],
+    [limit, setRecentItems],
   );
 
   const clearRecent = useCallback(() => {
@@ -111,5 +112,5 @@ export function useRecentlyViewed(
     notifyStorageSync(null);
   }, [removeRecentItems]);
 
-  return {recentItems, addRecent, clearRecent};
+  return {recentItems: recentItems.slice(0, limit), addRecent, clearRecent};
 }
