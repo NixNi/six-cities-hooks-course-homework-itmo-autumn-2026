@@ -79,4 +79,20 @@ describe('Hook: useRecentlyViewed', () => {
     const invalidLocation = renderHook(() => useRecentlyViewed());
     expect(invalidLocation.result.current.recentItems).toEqual([]);
   });
+
+  it('synchronizes two hook instances in the same tab on addRecent and clearRecent', () => {
+    const [first] = TEST_OFFER_PREVIEWS;
+    const hookA = renderHook(() => useRecentlyViewed());
+    const hookB = renderHook(() => useRecentlyViewed());
+
+    act(() => {
+      hookB.result.current.addRecent(first);
+    });
+    expect(hookA.result.current.recentItems.map((item) => item.id)).toEqual([first.id]);
+
+    act(() => {
+      hookB.result.current.clearRecent();
+    });
+    expect(hookA.result.current.recentItems).toEqual([]);
+  });
 });
