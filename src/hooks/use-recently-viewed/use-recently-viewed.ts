@@ -1,4 +1,4 @@
-import {useCallback} from 'react';
+import {useCallback, useEffect, useRef} from 'react';
 import {VARIANT_CONFIG} from '../../const';
 import type {City, Location, OfferPreview, OfferType} from '../../types';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
@@ -64,6 +64,19 @@ function isOfferPreviewArray(value: unknown): value is OfferPreview[] {
   return Array.isArray(value) && value.every(isOfferPreview);
 }
 
+function notifyStorageSync(newValue: string | null): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.dispatchEvent(
+    new StorageEvent('storage', {
+      key: RECENT_STORAGE_KEY,
+      newValue,
+    }),
+  );
+}
+
 export function useRecentlyViewed(
   maxCount: number = VARIANT_CONFIG.recentCount,
 ): UseRecentlyViewedResult {
@@ -72,19 +85,30 @@ export function useRecentlyViewed(
     EMPTY_RECENT,
     isOfferPreviewArray,
   );
+  const recentItemsRef = useRef<OfferPreview[]>(recentItems);
+
+  useEffect(() => {
+    recentItemsRef.current = recentItems;
+  }, [recentItems]);
 
   const addRecent = useCallback(
     (offer: OfferPreview) => {
       const limit = Math.max(0, maxCount);
-      setRecentItems((prev) =>
-        [offer, ...prev.filter((item) => item.id !== offer.id)].slice(0, limit),
+      const next = [offer, ...recentItemsRef.current.filter((item) => item.id !== offer.id)].slice(
+        0,
+        limit,
       );
+      recentItemsRef.current = next;
+      setRecentItems(next);
+      notifyStorageSync(JSON.stringify(next));
     },
     [maxCount, setRecentItems],
   );
 
   const clearRecent = useCallback(() => {
+    recentItemsRef.current = EMPTY_RECENT;
     removeRecentItems();
+    notifyStorageSync(null);
   }, [removeRecentItems]);
 
   return {recentItems, addRecent, clearRecent};
