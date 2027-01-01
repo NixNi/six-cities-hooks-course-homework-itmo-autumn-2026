@@ -1,5 +1,6 @@
 import type {LngLat} from '@yandex/ymaps3-types';
-import {act, renderHook, waitFor} from '@testing-library/react';
+import {Activity, createElement} from 'react';
+import {act, render, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {CITY_LOCATIONS} from '../../const';
 import {TEST_OFFER_PREVIEWS as MOCK_OFFER_PREVIEWS} from '../../test-utils/fixtures';
@@ -224,5 +225,35 @@ describe('Hook: useYandexMap', () => {
 
     readyHook.unmount();
     expect(mock.mapDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('recreates map markers when restored from React Activity hidden mode', async () => {
+    const mock = createMockYmaps3();
+    window.ymaps3 = mock.api;
+    const containerRef = {current: container};
+
+    function MapProbe() {
+      useYandexMap(containerRef, CITY_LOCATIONS.Paris, MOCK_OFFER_PREVIEWS, null, 'test-key');
+      return null;
+    }
+
+    const {rerender} = render(
+      createElement(Activity, {mode: 'visible', children: createElement(MapProbe)}),
+    );
+
+    await waitFor(() => {
+      expect(mock.createdMaps).toHaveLength(1);
+      expect(mock.mapAddChild).toHaveBeenCalledTimes(MOCK_OFFER_PREVIEWS.length);
+    });
+
+    rerender(createElement(Activity, {mode: 'hidden', children: createElement(MapProbe)}));
+    expect(mock.mapDestroy).toHaveBeenCalledTimes(1);
+
+    rerender(createElement(Activity, {mode: 'visible', children: createElement(MapProbe)}));
+
+    await waitFor(() => {
+      expect(mock.createdMaps).toHaveLength(2);
+      expect(mock.mapAddChild).toHaveBeenCalledTimes(MOCK_OFFER_PREVIEWS.length * 2);
+    });
   });
 });
