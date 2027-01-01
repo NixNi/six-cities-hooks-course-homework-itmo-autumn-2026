@@ -171,8 +171,8 @@ describe('Application routing', () => {
     await user.click(screen.getByRole('link', {name: targetOffer.title}));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/offer/${targetOffer.id}`);
+      expect(document.title).toBe(`Six Cities - ${targetOffer.title}`);
     });
-    expect(document.title).toBe(`Six Cities - ${targetOffer.title}`);
 
     const logoLinks = screen.getAllByRole('link', {name: 'Six Cities - go to main page'});
     await user.click(logoLinks[0]);
