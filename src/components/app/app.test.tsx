@@ -4,7 +4,7 @@ import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import {Provider} from 'react-redux';
 import {RouterProvider, createMemoryRouter} from 'react-router';
-import {describe, expect, it} from 'vitest';
+import {beforeEach, describe, expect, it} from 'vitest';
 import {APIRoute, AppRoute, AuthorizationStatus, DEFAULT_CITY, RequestStatus} from '../../const';
 import {createAppStore} from '../../store';
 import {
@@ -58,7 +58,7 @@ function renderRoute(
     },
     api,
   );
-  const router = createMemoryRouter(createAppRoutes(), {
+  const router = createMemoryRouter(createAppRoutes(store), {
     initialEntries: [initialEntry],
   });
 
@@ -72,6 +72,10 @@ function renderRoute(
 }
 
 describe('Application routing', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('renders MainPage on "/" route', () => {
     renderRoute(AppRoute.Main);
 
@@ -175,5 +179,26 @@ describe('Application routing', () => {
     expect(router.state.location.pathname).toBe(AppRoute.Main);
     expect(screen.getByPlaceholderText('Search by title')).toHaveValue('lux');
     expect(document.title).toBe('Six Cities - Paris');
+  });
+
+  it('shows opened offer in Recently viewed section after returning to MainPage (H10)', async () => {
+    const user = userEvent.setup();
+    const targetOffer = TEST_OFFER_PREVIEWS[0];
+    const {router} = renderRoute(AppRoute.Main);
+
+    expect(screen.queryByRole('heading', {name: 'Recently viewed'})).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', {name: targetOffer.title}));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/offer/${targetOffer.id}`);
+    });
+
+    const logoLinks = screen.getAllByRole('link', {name: 'Six Cities - go to main page'});
+    await user.click(logoLinks[0]);
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+
+    const recentHeading = screen.getByRole('heading', {name: 'Recently viewed'});
+    const recentSection = recentHeading.closest('section');
+    expect(recentSection).toHaveTextContent(targetOffer.title);
   });
 });

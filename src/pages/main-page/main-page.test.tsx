@@ -33,6 +33,7 @@ describe('Page: MainPage', () => {
   let matchMediaController: MockMatchMediaController | undefined;
 
   beforeEach(() => {
+    window.localStorage.clear();
     vi.useFakeTimers();
   });
 
@@ -189,5 +190,18 @@ describe('Page: MainPage', () => {
 
     expect(container.querySelectorAll('.place-card')).toHaveLength(VARIANT_CONFIG.pageSize);
     expect(container.querySelector('.places__sentinel')).toBeInTheDocument();
+  });
+
+  it('renders Recently viewed section from stored history up to recentCount (H10)', () => {
+    window.localStorage.setItem(
+      `${VARIANT_CONFIG.storagePrefix}-recent`,
+      JSON.stringify(MOCK_OFFER_PREVIEWS),
+    );
+    const {container} = renderMainPage();
+
+    expect(screen.getByRole('heading', {name: 'Recently viewed'})).toBeInTheDocument();
+    expect(container.querySelectorAll('.recent__list .place-card')).toHaveLength(
+      VARIANT_CONFIG.recentCount,
+    );
   });
 });

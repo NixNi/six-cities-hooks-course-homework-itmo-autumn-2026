@@ -234,19 +234,26 @@
 
 ## H10 `useRecentlyViewed`
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/14
 
 **Что сделал:**
+Реализовал хук `useRecentlyViewed(maxCount = VARIANT_CONFIG.recentCount)` через композицию с `usePersistentState` под ключом `sc-alpha-recent` (`3` последних просмотренных предложения, новые сверху, без дублей) и строгие type guards для проверки массива `OfferPreview[]`. Подключил запись просмотров в `OfferPage` и блок «Recently viewed» (`.recent` / `.recent__list`) на `MainPage`.
 
 **Какой баг поймал (или какую ошибку сделал сначала):**
+В первой реализации два экземпляра `useRecentlyViewed` в одной вкладке (например, скрытая в `<Activity>` `MainPage` и открытая `OfferPage`) не синхронизировались: браузерное событие `storage` срабатывает только в **других** вкладках. Позже интеграционный тест выявил ещё два нюанса: `usePersistentState` пропускал события `storage`, пока эффекты `MainPage` были сняты внутри `<Activity mode="hidden">`, а `recentItems` возвращался без усечения до `maxCount`, если в `localStorage` оказалось больше записей.
 
 **Как заметил:**
+Написал тест с двумя одновременными `renderHook(() => useRecentlyViewed())`: после `hookB.current.addRecent(first)` у `hookA` оставался пустой массив `[]`. Затем при проверке интеграции с `<Activity>` упали тесты в `app.test.tsx` (блок не появлялся после возврата с `/offer/:id`) и `main-page.test.tsx` (отрисовалось `4` карточки вместо `3`).
 
-**Красный тест:** <!-- ссылка на коммит, где тест падает -->
+**Красный тест:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/81ae6af6188563bdd010f569383adfac228ddadd
 
-**Как починил и почему именно так:** <!-- ссылка на коммит с исправлением -->
+**Как починил и почему именно так:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/commit/3b5187a2142b21f2ad1b821ab4b3ddd29a62c0c6 — добавил синхронный `recentItemsRef` и рассылку `StorageEvent('storage', {key, newValue})` на `addRecent` / `clearRecent`. При подключении к `<Activity>` добавил `syncFromStorage()` в `usePersistentState` при повторном запуске `useEffect` и усечение `recentItems.slice(0, limit)` в `useRecentlyViewed`.
 
 **Что проверяют тесты (кроме обычного сценария):**
+- Порядок «новые сверху», дедупликация с переносом наверх, ограничение длины `VARIANT_CONFIG.recentCount` (`3`), сохранение между перемонтированиями и `clearRecent()`.
+- Устойчивость к битому JSON и невалидной структуре объектов в `localStorage`.
+- Синхронизация двух экземпляров хука в одной вкладке на `addRecent` и `clearRecent`.
+- Интеграция с `MainPage` (лимит `3` карточки из pre-seeded `localStorage`) и возврат с `/offer/:id` на `MainPage` внутри `<Activity>`.
 
 ---
 
@@ -398,13 +405,16 @@
 
 ## M8 режим данных React Router 8
 
-**PR:** <!-- ссылка -->
+**PR:** https://github.com/NixNi/six-cities-hooks-course-homework-itmo-autumn-2026/pull/14
 
 **Что сделал:**
+Перевёл загрузку страницы `/offer/:id` на `loader` React Router 8: добавил `createOfferLoader(store)` (`src/pages/offer-page/offer-loader.ts`), `OfferLoadingFallback` (`HydrateFallback`) и `OfferErrorBoundary` (`errorElement` с `useRouteError`, `useRevalidator` и автоповтором при восстановлении сети H11). В `OfferPage` заменил `useOfferLoader` на `useLoaderData<OfferLoaderData>()`, добавил индикатор перехода `useNavigation()` при смене `/offer/1 → /offer/2` и синхронизацию с `offerDetailsSlice` для живого обновления отзывов и избранного. Хук `useOfferLoader` (H2) сохранён в репозитории и тестах.
 
-**Сравнение с моей версией (H2):** <!-- что встроенный API делает за вас, что стало проще, что сложнее, упал ли какой-то тест после замены и почему -->
+**Сравнение с моей версией (H2):**
+`loader` запускается **до** рендера страницы, передаёт готовый `request.signal` для отмены всех трёх thunk-ов (`fetchOfferAction`, `fetchNearbyOffersAction`, `fetchOfferReviewsAction`) при переходе, автоматически решает гонки запросов и отдаёт состояния загрузки/ошибок роутеру (`HydrateFallback`, `useNavigation`, `errorElement`). Не пришлось вручную хранить `status`/`requestId`/состояние отмены в хуке. Пришлось добавить класс `OfferRouteError extends Error` (чтобы удовлетворить `@typescript-eslint/only-throw-error` без `eslint-disable`), сохранить чтение `offerDetails` из Redux поверх `loaderData` (для мгновенного обновления отзывов и иконки избранного) и реализовать автоповтор H11 через `useRevalidator().revalidate()`. В тестах `offer-page.test.tsx` заменил `MemoryRouter` на `createMemoryRouter` + `<RouterProvider>`, а для проверки `useNavigation` уточнил селектор на текст `Loading offer...`, так как на странице есть второй `role="status"` у карты без ключа API.
 
 **Что оставил в итоге и почему:**
+Оставил **M8 `loader`** в приложении (меньше кода состояний, нет мигания пустым спиннером при переходе между предложениями, встроенная отмена по `request.signal`), а **H2 `useOfferLoader`** сохранил с полным набором тестов в качестве эталонной ручной реализации.
 
 ---
 
@@ -422,4 +432,4 @@
 
 ## Что было самым непонятным
 
-<!-- Одна-две фразы: что в хуках давалось тяжелее всего и что в итоге помогло разобраться. -->
+Сложнее всего оказалось согласовать асинхронный жизненный цикл React 19 (строгие правила `eslint-plugin-react-hooks` 7, `<Activity mode="hidden">`, который снимает эффекты при сохранении состояния, и оптимистичные очереди в `useOptimisticFavorite` / `useReviewForm`) с внешними источниками данных — `localStorage`, сетью и AbortSignal. Помогли дисциплина TDD (красный тест до фикса на каждом хуке), отказ от `setState` внутри эффектов в пользу вычисления на этапе рендера и `useSyncExternalStore` / React Router `loader`, а также живые замеры `<Profiler>` вместо догадок.

@@ -10,7 +10,7 @@ interface AppProps {
 }
 
 function App({store = defaultStore}: AppProps) {
-  const router = useMemo(() => createBrowserRouter(createAppRoutes()), []);
+  const router = useMemo(() => createBrowserRouter(createAppRoutes(store)), [store]);
 
   return (
     <Provider store={store}>
