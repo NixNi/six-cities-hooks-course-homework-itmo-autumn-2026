@@ -36,6 +36,7 @@ export function useYandexMap(
   apiKey = String(import.meta.env.VITE_YANDEX_MAPS_KEY ?? ''),
 ): UseYandexMapResult {
   const [mapStatus, setMapStatus] = useState<YandexMapStatus>('loading');
+  const [mapVersion, setMapVersion] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const apiRef = useRef<YandexMapsApi | null>(null);
   const mapRef = useRef<YandexMapInstance | null>(null);
@@ -78,6 +79,7 @@ export function useYandexMap(
         mapRef.current = map;
         setLoadError(null);
         setMapStatus('ready');
+        setMapVersion((version) => version + 1);
       })
       .catch((error: unknown) => {
         if (isCancelled) {
@@ -101,7 +103,7 @@ export function useYandexMap(
 
   useEffect(() => {
     const map = mapRef.current;
-    if (mapStatus !== 'ready' || map === null) {
+    if (mapStatus !== 'ready' || mapVersion === 0 || map === null) {
       return;
     }
 
@@ -111,12 +113,12 @@ export function useYandexMap(
         zoom: city.location.zoom,
       },
     });
-  }, [city, mapStatus]);
+  }, [city, mapStatus, mapVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
     const api = apiRef.current;
-    if (mapStatus !== 'ready' || map === null || api === null) {
+    if (mapStatus !== 'ready' || mapVersion === 0 || map === null || api === null) {
       return;
     }
 
@@ -136,7 +138,7 @@ export function useYandexMap(
       map.addChild(marker);
       markersRef.current.push(marker);
     }
-  }, [offers, activeOfferId, mapStatus]);
+  }, [offers, activeOfferId, mapStatus, mapVersion]);
 
   if (!hasApiKey) {
     return {
